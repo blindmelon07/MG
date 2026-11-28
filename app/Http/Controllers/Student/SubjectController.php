@@ -7,6 +7,7 @@ use App\Models\Grade;
 use App\Models\SchoolYear;
 use App\Models\Student;
 use App\Models\Subject;
+use App\Support\Sync\KioskSync;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -90,6 +91,13 @@ class SubjectController extends Controller
                 ])->all(),
             );
         });
+
+        KioskSync::record('student.subjects', [
+            'student_id' => $student->getKey(),
+            'school_year' => $schoolYear,
+            'semester' => $data['semester'],
+            'subject_ids' => array_values(array_map('intval', $data['subject_ids'])),
+        ]);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Subjects saved.')]);
 

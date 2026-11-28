@@ -5,11 +5,19 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Str;
 
-#[Fillable(['session_id', 'question', 'matched_faq_id', 'answer', 'was_helpful'])]
+#[Fillable(['uuid', 'session_id', 'question', 'matched_faq_id', 'answer', 'was_helpful'])]
 class ChatbotLog extends Model
 {
     public const UPDATED_AT = null;
+
+    protected static function booted(): void
+    {
+        static::creating(function (ChatbotLog $log): void {
+            $log->uuid ??= (string) Str::uuid();
+        });
+    }
 
     /**
      * @return array<string, string>

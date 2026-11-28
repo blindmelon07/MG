@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Student;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Student\Concerns\RendersPortalPages;
+use App\Support\Sync\KioskSync;
 use Closure;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -45,6 +46,13 @@ class PasswordController extends Controller
         $student->password = $validated['password'];
         $student->must_change_password = false;
         $student->save();
+
+        // Kiosk PC: send the new password (already hashed) to the main server.
+        KioskSync::record('student.password', [
+            'student_id' => $student->getKey(),
+            'password' => $student->getAttributes()['password'],
+            'must_change_password' => false,
+        ]);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Password updated.')]);
 

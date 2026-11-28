@@ -40,7 +40,92 @@ account on the PC.
    **as administrator** and tick the **Svc** box next to Apache and MySQL.
 6. Open `http://localhost/` in Edge and check the home map appears.
 
-## 2. Lock Edge to the kiosk
+## 2. Connect the kiosk to the main server (sync and backups)
+
+The kiosk keeps its own database as a full working copy of the main
+(cloud) server. Every 5 minutes it:
+
+1. **sends up** what happened on the kiosk: student password changes,
+   subject choices, sign-in times, and chatbot questions and feedback;
+2. **copies down** whatever changed on the main server: announcements,
+   the map, directory, manual, FAQs, screen saver slides, students, grades
+   and so on, plus any new pictures.
+
+When the internet or power is out, the kiosk keeps working from its copy
+and holds its own changes. Once it's back, the next sync catches up on its
+own. Every night it also makes a full re-copy and saves a backup of its
+database.
+
+**On the main server**, add to `.env` a long random secret. Get one with
+`php artisan kiosk:sync --make-token`:
+
+```
+SYNC_SERVER_TOKEN=paste-the-secret-here
+```
+
+**On the kiosk PC**, add to `.env`:
+
+```
+SYNC_CLOUD_URL=https://your-main-server-address
+SYNC_TOKEN=paste-the-same-secret-here
+SYNC_KIOSK_NAME=Lobby kiosk
+DB_BACKUP_MYSQLDUMP=C:\xampp\mysql\bin\mysqldump.exe
+DB_BACKUP_MYSQL=C:\xampp\mysql\bin\mysql.exe
+```
+
+Then run the first sync by hand and check it says **Sync complete**:
+
+```
+php artisan kiosk:sync
+```
+
+Keep the kiosk and the main server on the **same version** of the system
+(after updating one, update the other). If they differ, the sync stops
+and says so instead of copying data that doesn't fit.
+
+### Run the sync and backups automatically
+
+Open **Task Scheduler** → **Create Task**:
+
+- **General:** name it `Kiosk scheduler`, choose **Run whether user is
+  logged on or not**.
+- **Triggers:** **At startup**, and under *Advanced settings* tick
+  **Repeat task every 1 minute** for **Indefinitely**.
+- **Actions:** Start a program `C:\xampp\php\php.exe`, arguments
+  `artisan schedule:run`, start in `C:\xampp\htdocs\MG`.
+
+### Check on it
+
+```
+php artisan kiosk:sync --status
+```
+
+shows the last sync, whether it worked, and how many kiosk changes are
+still waiting to be sent (for example while offline).
+
+### Backups and recovery
+
+A compressed backup of the kiosk's database is saved every night at 1:00
+in `storage\app\backups`, keeping the last 14. Make one any time with
+`php artisan db:backup`.
+
+To recover after a crash or a bad change:
+
+```
+php artisan db:restore --list      # see the backups
+php artisan db:restore             # restore the newest one
+php artisan db:restore backup-2026-11-28_010000.sql.gz
+```
+
+Then run `php artisan kiosk:sync --full` to catch up with the main server.
+
+The kiosk copy also protects the school's data if the main server loses
+it: its backups hold the announcements, map, directory, manual, students
+and grades. Staff accounts on the kiosk have no passwords, so after
+restoring onto the main server, staff reset their passwords with
+"Forgot password".
+
+## 3. Lock Edge to the kiosk
 
 Double-click `docs\kiosk-edge-policies.reg` and choose **Yes** (you must be
 signed in as an administrator). This makes Edge:
@@ -51,7 +136,7 @@ signed in as an administrator). This makes Edge:
 To check: open `edge://policy` in Edge. `URLBlocklist` and `URLAllowlist`
 should be listed with status OK.
 
-## 3. Turn on Windows kiosk mode
+## 4. Turn on Windows kiosk mode
 
 This signs the PC straight into a locked kiosk account that can only run
 Edge, full screen.
@@ -70,7 +155,7 @@ Edge, full screen.
 8. Restart the PC. It should sign in to `Kiosk` and open the home map full
    screen.
 
-## 4. Keep it running
+## 5. Keep it running
 
 - **Never sleep:** Settings → System → Power → set Screen and Sleep to
   **Never**.
@@ -102,3 +187,9 @@ a kiosk → Kiosk → Remove kiosk**.
       idle.
 - [ ] Unplug the network cable: the map, directory and My Acads still work
       (showing the data from the last sync with the main server).
+- [ ] `php artisan kiosk:sync` says **Sync complete**, and
+      `php artisan kiosk:sync --status` shows a recent successful sync a few
+      minutes later (the scheduled task is running).
+- [ ] A change made on the main server (e.g. an announcement) appears on
+      the kiosk within about 5 minutes.
+- [ ] `storage\app\backups` has a backup the morning after setup.

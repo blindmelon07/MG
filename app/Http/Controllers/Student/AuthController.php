@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Student;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Student\Concerns\RendersPortalPages;
+use App\Support\Sync\KioskSync;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -50,6 +51,7 @@ class AuthController extends Controller
 
         $student = Auth::guard('student')->user();
         $student->forceFill(['last_login_at' => now()])->save();
+        KioskSync::record('student.login', ['student_id' => $student->getKey(), 'at' => now()->toIso8601String()]);
 
         return to_route('student.grades');
     }
