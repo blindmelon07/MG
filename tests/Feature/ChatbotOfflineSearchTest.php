@@ -68,3 +68,20 @@ test('draft manuals are not matched by offline search', function () {
 
     expect($answer)->not->toContain('Draft Grading Policy');
 });
+
+test('offline search does not answer from a single loosely related word', function () {
+    config(['services.anthropic.enabled' => false]);
+
+    $user = User::factory()->create();
+    $category = ManualCategory::factory()->create();
+    Manual::factory()->published()->create([
+        'manual_category_id' => $category->id,
+        'created_by' => $user->id,
+        'title' => 'Dress Code Policy',
+        'content' => 'Students must wear the prescribed uniform within the campus.',
+    ]);
+
+    $answer = app(ChatbotService::class)->ask('Is there a swimming pool on campus?')->answer;
+
+    expect($answer)->toBe(ChatbotFaq::DEFAULT_FALLBACK);
+});

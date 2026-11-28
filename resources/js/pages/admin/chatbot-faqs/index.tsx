@@ -226,7 +226,23 @@ export default function ChatbotFaqsIndex({
                                             )}
                                         </div>
                                         <p className="mt-1 line-clamp-3 whitespace-pre-line text-muted-foreground">
-                                            {faq.answer}
+                                            {/* Show **bold** the way the kiosk does. */}
+                                            {faq.answer
+                                                .split(/(\*\*[^*]+\*\*)/g)
+                                                .map((part, i) =>
+                                                    part.startsWith('**') &&
+                                                    part.endsWith('**') &&
+                                                    part.length > 4 ? (
+                                                        <strong
+                                                            key={i}
+                                                            className="font-semibold text-foreground"
+                                                        >
+                                                            {part.slice(2, -2)}
+                                                        </strong>
+                                                    ) : (
+                                                        part
+                                                    ),
+                                                )}
                                         </p>
                                     </td>
                                     <td className="px-4 py-3">

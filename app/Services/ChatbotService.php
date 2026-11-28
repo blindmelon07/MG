@@ -205,13 +205,17 @@ class ChatbotService
         $titleLower = strtolower($title);
         $contentLower = strtolower($content);
         $score = 0;
+        $matched = 0;
 
         foreach ($keywords as $keyword) {
-            $score += substr_count($titleLower, $keyword) * 3;
-            $score += substr_count($contentLower, $keyword);
+            $hits = substr_count($titleLower, $keyword) * 3 + substr_count($contentLower, $keyword);
+            $score += $hits;
+            $matched += $hits > 0 ? 1 : 0;
         }
 
-        return $score;
+        // One common word ("campus", "school") isn't a match: most of what
+        // was asked must be there, or the visitor gets the fallback message.
+        return $matched >= (int) ceil(count($keywords) / 2) ? $score : 0;
     }
 
     private function formatLocalAnswer(Manual|Announcement $model): string

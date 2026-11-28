@@ -1336,7 +1336,7 @@
     ]
   },
   "resources/js/app.tsx": {
-    "file": "assets/app-CWk43c71.js",
+    "file": "assets/app-s7yPjsIk.js",
     "name": "app",
     "src": "resources/js/app.tsx",
     "isEntry": true,
@@ -1609,7 +1609,7 @@
     ]
   },
   "resources/js/pages/admin/chatbot-faqs/index.tsx": {
-    "file": "assets/chatbot-faqs-DzSVuec5.js",
+    "file": "assets/chatbot-faqs-BXLmB_0O.js",
     "name": "chatbot-faqs",
     "src": "resources/js/pages/admin/chatbot-faqs/index.tsx",
     "isDynamicEntry": true,
