@@ -21,6 +21,7 @@ class DatabaseSeeder extends Seeder
             CampusLocationSeeder::class,
             FloorPlanSeeder::class,
             DirectoryEntrySeeder::class,
+            ChatbotFaqSeeder::class,
         ]);
     }
 }

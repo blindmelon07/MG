@@ -13,6 +13,7 @@ import {
     Library,
     MapPin,
     Megaphone,
+    MessageCircleQuestion,
     Palette,
     School,
     Tags,
@@ -38,6 +39,7 @@ import {
 } from '@/routes/admin/advisories';
 import { index as announcementsIndex } from '@/routes/admin/announcements';
 import { index as campusLocationsIndex } from '@/routes/admin/campus-locations';
+import { index as chatbotFaqsIndex } from '@/routes/admin/chatbot-faqs';
 import { index as coursesIndex } from '@/routes/admin/courses';
 import { index as directoryIndex } from '@/routes/admin/directory-entries';
 import { index as floorPlansIndex } from '@/routes/admin/floor-plans';
@@ -154,6 +156,11 @@ export function AppSidebar() {
                       title: 'School Directory',
                       href: directoryIndex(),
                       icon: Building2,
+                  },
+                  {
+                      title: 'Chatbot FAQs',
+                      href: chatbotFaqsIndex(),
+                      icon: MessageCircleQuestion,
                   },
                   {
                       title: 'Kiosk Colors',

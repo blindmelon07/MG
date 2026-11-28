@@ -15,7 +15,7 @@ class ChatbotController extends Controller
 
     public function ask(StoreChatbotMessageRequest $request): JsonResponse
     {
-        $answer = $this->chatbot->ask(
+        $reply = $this->chatbot->ask(
             $request->string('message')->toString(),
             $request->array('history'),
         );
@@ -23,11 +23,12 @@ class ChatbotController extends Controller
         $log = ChatbotLog::create([
             'session_id' => $request->string('session_id')->toString(),
             'question' => $request->string('message')->toString(),
-            'answer' => $answer,
+            'matched_faq_id' => $reply->faqId,
+            'answer' => $reply->answer,
         ]);
 
         return response()->json([
-            'answer' => $answer,
+            'answer' => $reply->answer,
             'log_id' => $log->id,
         ]);
     }

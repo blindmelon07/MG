@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\AnnouncementController;
 use App\Http\Controllers\Admin\AnnouncementMediaController;
 use App\Http\Controllers\Admin\CampusLocationController;
 use App\Http\Controllers\Admin\CampusPanoramaController;
+use App\Http\Controllers\Admin\ChatbotFaqController;
 use App\Http\Controllers\Admin\CourseController;
 use App\Http\Controllers\Admin\DirectoryEntryController;
 use App\Http\Controllers\Admin\FloorPlanController;
@@ -46,6 +47,10 @@ Route::middleware(['auth', 'verified', 'two_factor'])->prefix('admin')->name('ad
 
         Route::post('announcements/{announcement}/media', [AnnouncementMediaController::class, 'store'])->name('announcements.media.store');
         Route::delete('announcements/{announcement}/media/{media}', [AnnouncementMediaController::class, 'destroy'])->name('announcements.media.destroy');
+
+        Route::resource('chatbot-faqs', ChatbotFaqController::class)
+            ->only(['index', 'store', 'update', 'destroy']);
+        Route::put('chatbot-fallback', [ChatbotFaqController::class, 'updateFallback'])->name('chatbot-fallback.update');
 
         Route::resource('campus-locations', CampusLocationController::class)
             ->only(['index', 'store', 'update', 'destroy']);

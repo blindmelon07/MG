@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Announcement;
+use App\Models\ChatbotFaq;
 use App\Models\Manual;
 use App\Models\ManualCategory;
 use App\Models\User;
@@ -21,7 +22,7 @@ test('offline search matches a published manual by keyword', function () {
         'content' => 'Students must wear the prescribed uniform on regular school days.',
     ]);
 
-    $answer = app(ChatbotService::class)->ask('What is the dress code?');
+    $answer = app(ChatbotService::class)->ask('What is the dress code?')->answer;
 
     expect($answer)->toContain('Dress Code Policy');
     expect($answer)->toContain('uniform');
@@ -37,7 +38,7 @@ test('offline search matches a published event announcement and includes its dat
         'content' => 'Join us for games, food, and performances celebrating the school anniversary.',
     ]);
 
-    $answer = app(ChatbotService::class)->ask('When is the foundation day celebration?');
+    $answer = app(ChatbotService::class)->ask('When is the foundation day celebration?')->answer;
 
     expect($answer)->toContain('Foundation Day Celebration');
 });
@@ -45,9 +46,9 @@ test('offline search matches a published event announcement and includes its dat
 test('offline search falls back gracefully when nothing matches', function () {
     config(['services.anthropic.enabled' => false]);
 
-    $answer = app(ChatbotService::class)->ask('What is the weather on Mars?');
+    $answer = app(ChatbotService::class)->ask('What is the weather on Mars?')->answer;
 
-    expect($answer)->toContain("couldn't find anything");
+    expect($answer)->toBe(ChatbotFaq::DEFAULT_FALLBACK);
 });
 
 test('draft manuals are not matched by offline search', function () {
@@ -63,7 +64,7 @@ test('draft manuals are not matched by offline search', function () {
         'status' => 'draft',
     ]);
 
-    $answer = app(ChatbotService::class)->ask('What is the grading policy?');
+    $answer = app(ChatbotService::class)->ask('What is the grading policy?')->answer;
 
     expect($answer)->not->toContain('Draft Grading Policy');
 });

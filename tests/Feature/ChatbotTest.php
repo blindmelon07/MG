@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\ChatbotLog;
+use App\Services\ChatbotReply;
 use App\Services\ChatbotService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
@@ -11,7 +12,7 @@ test('asking the chatbot logs the question and answer', function () {
         ->shouldReceive('ask')
         ->once()
         ->with('What are the enrollment requirements?', [])
-        ->andReturn('You can find enrollment requirements in the registrar section.');
+        ->andReturn(new ChatbotReply('You can find enrollment requirements in the registrar section.'));
 
     $response = $this->postJson(route('chatbot.ask'), [
         'session_id' => 'kiosk-session-123',
