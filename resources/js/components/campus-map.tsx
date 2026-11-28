@@ -1731,6 +1731,7 @@ export function CampusMap({
     route,
     onLookDrag,
     labeledPins = false,
+    autoRotate = false,
     className,
 }: {
     points: CampusMapPoint[];
@@ -1761,6 +1762,8 @@ export function CampusMap({
     onLookDrag?: (deltaDegrees: number) => void;
     /** Pins as name tags (kiosk home) instead of plain red markers. */
     labeledPins?: boolean;
+    /** Slowly circle the campus on its own (screen saver). Read once, on mount. */
+    autoRotate?: boolean;
     className?: string;
 }) {
     const containerRef = useRef<HTMLDivElement>(null);
@@ -1781,6 +1784,7 @@ export function CampusMap({
     const onLookDragRef = useRef(onLookDrag);
     const onPointClickRef = useRef(onPointClick);
     const onMapClickRef = useRef(onMapClick);
+    const autoRotateRef = useRef(autoRotate);
     // Follow camera swung away from behind the walker; offers Recenter.
     const [freeLook, setFreeLook] = useState(false);
     const recenterRef = useRef<() => void>(() => {});
@@ -1850,6 +1854,8 @@ export function CampusMap({
         controls.minDistance = 6;
         controls.maxDistance = 24;
         controls.maxPolarAngle = Math.PI / 2 - 0.04;
+        controls.autoRotate = autoRotateRef.current;
+        controls.autoRotateSpeed = 0.6;
 
         const { disposables } = buildScene(scene);
         const walker = createWalkerMarker();

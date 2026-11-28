@@ -1,6 +1,7 @@
 import { Bot, Send, ThumbsDown, ThumbsUp } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import ChatbotController from '@/actions/App/Http/Controllers/Kiosk/ChatbotController';
+import { SCREEN_SAVER_EVENT } from '@/components/kiosk-screen-saver';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -55,6 +56,18 @@ export default function ChatbotWidget() {
     const [input, setInput] = useState('');
     const [sending, setSending] = useState(false);
     const scrollRef = useRef<HTMLDivElement>(null);
+
+    // A shared kiosk: when it goes idle, the next visitor starts a fresh chat.
+    useEffect(() => {
+        const clear = () => {
+            setOpen(false);
+            setMessages([]);
+            setInput('');
+        };
+        window.addEventListener(SCREEN_SAVER_EVENT, clear);
+
+        return () => window.removeEventListener(SCREEN_SAVER_EVENT, clear);
+    }, []);
 
     useEffect(() => {
         scrollRef.current?.scrollTo({

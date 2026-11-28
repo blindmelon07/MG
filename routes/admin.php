@@ -19,6 +19,7 @@ use App\Http\Controllers\Admin\ManualController;
 use App\Http\Controllers\Admin\ManualMediaController;
 use App\Http\Controllers\Admin\MapReferencePointController;
 use App\Http\Controllers\Admin\SchoolYearController;
+use App\Http\Controllers\Admin\ScreenSaverController;
 use App\Http\Controllers\Admin\SectionController;
 use App\Http\Controllers\Admin\StudentController;
 use App\Http\Controllers\Admin\StudentCredentialController;
@@ -69,6 +70,10 @@ Route::middleware(['auth', 'verified', 'two_factor'])->prefix('admin')->name('ad
 
         Route::put('kiosk-position', [KioskPositionController::class, 'update'])->name('kiosk-position.update');
         Route::delete('kiosk-position', [KioskPositionController::class, 'destroy'])->name('kiosk-position.destroy');
+
+        Route::resource('screen-saver-slides', ScreenSaverController::class)
+            ->only(['index', 'store', 'update', 'destroy']);
+        Route::put('screen-saver-settings', [ScreenSaverController::class, 'updateSettings'])->name('screen-saver-settings.update');
 
         Route::get('kiosk-theme', [KioskThemeController::class, 'edit'])->name('kiosk-theme.edit');
         Route::put('kiosk-theme', [KioskThemeController::class, 'update'])->name('kiosk-theme.update');

@@ -6,6 +6,7 @@ use App\Http\Controllers\Kiosk\DirectoryController;
 use App\Http\Controllers\Kiosk\HomeController;
 use App\Http\Controllers\Kiosk\ManualController;
 use App\Http\Controllers\Kiosk\MapController;
+use App\Http\Controllers\Kiosk\ScreenSaverController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
@@ -31,6 +32,8 @@ Route::prefix('maps')->name('maps.')->group(function () {
         ->middleware('throttle:30,1')
         ->name('presence.leave');
 });
+
+Route::get('screen-saver', [ScreenSaverController::class, 'feed'])->name('screen-saver.feed');
 
 Route::prefix('chatbot')->name('chatbot.')->group(function () {
     Route::post('ask', [ChatbotController::class, 'ask'])

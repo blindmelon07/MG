@@ -237,3 +237,39 @@
         animation: none;
     }
 }
+
+/* Kiosk screen saver: pictures drift slowly, text rises in. */
+@keyframes screensaver-drift {
+    from {
+        transform: scale(1.04) translate(0, 0);
+    }
+    to {
+        transform: scale(1.14) translate(-1.5%, -1%);
+    }
+}
+
+@keyframes screensaver-rise {
+    from {
+        opacity: 0;
+        transform: translateY(1.5rem);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.screensaver-drift {
+    animation: screensaver-drift 20s ease-out both;
+}
+
+.screensaver-rise {
+    animation: screensaver-rise 0.9s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .screensaver-drift,
+    .screensaver-rise {
+        animation: none;
+    }
+}

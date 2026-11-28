@@ -14,6 +14,7 @@ import {
     MapPin,
     Megaphone,
     MessageCircleQuestion,
+    MonitorPlay,
     Palette,
     School,
     Tags,
@@ -48,6 +49,7 @@ import { edit as kioskThemeEdit } from '@/routes/admin/kiosk-theme';
 import { index as manualCategoriesIndex } from '@/routes/admin/manual-categories';
 import { index as manualsIndex } from '@/routes/admin/manuals';
 import { index as schoolYearsIndex } from '@/routes/admin/school-years';
+import { index as screenSaverIndex } from '@/routes/admin/screen-saver-slides';
 import { index as sectionsIndex } from '@/routes/admin/sections';
 import { index as studentsIndex } from '@/routes/admin/students';
 import { index as subjectsIndex } from '@/routes/admin/subjects';
@@ -161,6 +163,11 @@ export function AppSidebar() {
                       title: 'Chatbot FAQs',
                       href: chatbotFaqsIndex(),
                       icon: MessageCircleQuestion,
+                  },
+                  {
+                      title: 'Screen Saver',
+                      href: screenSaverIndex(),
+                      icon: MonitorPlay,
                   },
                   {
                       title: 'Kiosk Colors',
