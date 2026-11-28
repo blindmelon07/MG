@@ -29,11 +29,12 @@ class HomeController extends Controller
             'locations' => CampusLocation::orderBy('sort_order')
                 ->orderBy('name')
                 ->get(['id', 'name', 'description', 'photo_path', 'x', 'y']),
-            'offices' => DirectoryEntry::where('category', 'office')
+            // Offices and staff; both can be walked to from the kiosk.
+            'offices' => DirectoryEntry::whereIn('category', DirectoryEntry::PLACED_CATEGORIES)
                 ->whereNotNull('campus_location_id')
                 ->orderBy('sort_order')
                 ->orderBy('name')
-                ->get(['id', 'name', 'description', 'phone', 'office_hours', 'room', 'floor_room', 'campus_location_id']),
+                ->get(['id', 'category', 'name', 'position', 'description', 'phone', 'office_hours', 'room', 'floor_room', 'campus_location_id']),
             // Indoor plans: offices placed on one get walked to their door.
             'floorPlans' => FloorPlan::with('campusLocation:id,name')
                 ->get()

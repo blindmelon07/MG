@@ -9,15 +9,18 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * An office or hotline in the kiosk's School Directory.
+ * An office, staff member or hotline in the kiosk's School Directory.
  */
-#[Fillable(['category', 'name', 'description', 'phone', 'email', 'office_hours', 'room', 'floor_room', 'campus_location_id', 'sort_order'])]
+#[Fillable(['category', 'name', 'position', 'description', 'phone', 'email', 'office_hours', 'room', 'floor_room', 'campus_location_id', 'sort_order'])]
 class DirectoryEntry extends Model
 {
     /** @use HasFactory<DirectoryEntryFactory> */
     use HasFactory;
 
-    public const CATEGORIES = ['office', 'hotline'];
+    public const CATEGORIES = ['office', 'personnel', 'hotline'];
+
+    /** Entries that sit somewhere on campus, so the kiosk can walk people to them. */
+    public const PLACED_CATEGORIES = ['office', 'personnel'];
 
     /**
      * @return BelongsTo<CampusLocation, $this>

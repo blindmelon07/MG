@@ -289,6 +289,7 @@ class ChatbotService
             : $offices->map(function (DirectoryEntry $office): string {
                 $details = array_filter([
                     $office->category,
+                    $office->position,
                     $office->floor_room ?: $office->room,
                     $office->office_hours ? "Hours: {$office->office_hours}" : null,
                     $office->phone ? "Phone: {$office->phone}" : null,

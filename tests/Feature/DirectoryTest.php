@@ -179,3 +179,54 @@ test('campus locations can have a photo for the kiosk details card', function ()
     expect($location->fresh()->photo_path)->toBeNull();
     Storage::disk('public')->assertMissing($path);
 });
+
+test('admins can add personnel with a position, and the kiosk can walk visitors to them', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+    $main = CampusLocation::factory()->create(['name' => 'Main Building']);
+
+    $this->actingAs($admin)
+        ->post(route('admin.directory-entries.store'), [
+            'category' => 'personnel',
+            'name' => 'Maria Santos',
+        ])
+        ->assertSessionHasErrors('position');
+
+    $this->actingAs($admin)
+        ->post(route('admin.directory-entries.store'), [
+            'category' => 'personnel',
+            'name' => 'Maria Santos',
+            'position' => 'School Registrar',
+            'campus_location_id' => $main->id,
+            'room' => 'Ground floor',
+        ])
+        ->assertRedirect();
+
+    $person = DirectoryEntry::sole();
+    expect($person->position)->toBe('School Registrar');
+
+    $this->get(route('directory.index'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('entries.0.category', 'personnel')
+            ->where('entries.0.position', 'School Registrar'));
+
+    $this->get(route('home', ['office' => $person->id]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('offices', 1)
+            ->where('offices.0.category', 'personnel')
+            ->where('offices.0.position', 'School Registrar')
+            ->where('focus.office', $person->id));
+});
+
+test('only personnel keep a position', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+
+    $this->actingAs($admin)
+        ->post(route('admin.directory-entries.store'), [
+            'category' => 'office',
+            'name' => 'Clinic',
+            'position' => 'Ignored',
+        ])
+        ->assertRedirect();
+
+    expect(DirectoryEntry::sole()->position)->toBeNull();
+});

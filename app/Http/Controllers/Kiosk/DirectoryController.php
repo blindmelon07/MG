@@ -16,7 +16,7 @@ class DirectoryController extends Controller
             'entries' => DirectoryEntry::with('campusLocation:id,name')
                 ->orderBy('sort_order')
                 ->orderBy('name')
-                ->get(['id', 'category', 'name', 'description', 'phone', 'email', 'office_hours', 'room', 'floor_room', 'campus_location_id']),
+                ->get(['id', 'category', 'name', 'position', 'description', 'phone', 'email', 'office_hours', 'room', 'floor_room', 'campus_location_id']),
             // Major buildings are the campus map's own pins.
             'buildings' => CampusLocation::orderBy('sort_order')
                 ->orderBy('name')

@@ -9,6 +9,7 @@ import {
     Phone,
     PhoneCall,
     Search,
+    UserRound,
 } from 'lucide-react';
 import { useState } from 'react';
 import { Input } from '@/components/ui/input';
@@ -17,8 +18,9 @@ import { home } from '@/routes';
 
 type Entry = {
     id: number;
-    category: 'office' | 'hotline';
+    category: 'office' | 'personnel' | 'hotline';
     name: string;
+    position: string | null;
     description: string | null;
     phone: string | null;
     email: string | null;
@@ -32,6 +34,7 @@ type Building = { id: number; name: string; description: string | null };
 
 const TABS = [
     { value: 'office', label: 'Offices', icon: DoorOpen },
+    { value: 'personnel', label: 'Personnel', icon: UserRound },
     { value: 'hotline', label: 'Hotlines', icon: PhoneCall },
     { value: 'building', label: 'Major Buildings', icon: Building2 },
 ] as const;
@@ -65,6 +68,17 @@ export default function KioskDirectory({
             e.category === 'office' &&
             matches(e.name, e.description, e.room, e.campus_location?.name),
     );
+    const personnel = entries.filter(
+        (e) =>
+            e.category === 'personnel' &&
+            matches(
+                e.name,
+                e.position,
+                e.description,
+                e.room,
+                e.campus_location?.name,
+            ),
+    );
     const hotlines = entries.filter(
         (e) =>
             e.category === 'hotline' && matches(e.name, e.description, e.phone),
@@ -74,6 +88,7 @@ export default function KioskDirectory({
     );
     const counts: Record<Tab, number> = {
         office: offices.length,
+        personnel: personnel.length,
         hotline: hotlines.length,
         building: shownBuildings.length,
     };
@@ -88,8 +103,8 @@ export default function KioskDirectory({
                         School Directory
                     </h1>
                     <p className="mt-1 text-muted-foreground md:text-lg">
-                        Find an office, call a hotline, or see what&apos;s in
-                        each building.
+                        Find an office or a staff member, call a hotline, or see
+                        what&apos;s in each building.
                     </p>
                 </div>
 
@@ -98,14 +113,14 @@ export default function KioskDirectory({
                     <Input
                         value={query}
                         onChange={(e) => setQuery(e.target.value)}
-                        placeholder="Search, e.g. Registrar, Clinic, Library"
+                        placeholder="Search, e.g. Registrar, Clinic, Library, a name"
                         className="h-12 pl-10 text-base"
                     />
                 </div>
 
                 <div
                     role="tablist"
-                    className="grid grid-cols-3 gap-1 rounded-xl bg-muted p-1"
+                    className="grid grid-cols-2 gap-1 rounded-xl bg-muted p-1 sm:grid-cols-4"
                 >
                     {TABS.map((t) => (
                         <button
@@ -190,6 +205,83 @@ export default function KioskDirectory({
                                     <Link
                                         href={directionsHref({
                                             office: office.id,
+                                        })}
+                                        className="mt-1 flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 font-semibold text-primary-foreground transition-transform active:scale-[0.98]"
+                                    >
+                                        <Navigation className="size-5" />
+                                        Show me the way
+                                    </Link>
+                                )}
+                            </div>
+                        ))}
+                    </div>
+                )}
+
+                {tab === 'personnel' && (
+                    <div className="grid gap-3 md:grid-cols-2">
+                        {personnel.map((person) => (
+                            <div
+                                key={person.id}
+                                className="flex flex-col gap-2 rounded-2xl border border-sidebar-border/70 bg-card p-4 dark:border-sidebar-border"
+                            >
+                                <div className="flex items-start gap-3">
+                                    <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+                                        <UserRound className="size-5" />
+                                    </span>
+                                    <div className="min-w-0">
+                                        <h2 className="text-lg leading-tight font-bold">
+                                            {person.name}
+                                        </h2>
+                                        {person.position && (
+                                            <p className="text-sm font-medium">
+                                                {person.position}
+                                            </p>
+                                        )}
+                                        {person.campus_location && (
+                                            <p className="flex items-center gap-1 text-sm font-medium text-primary">
+                                                <MapPin className="size-3.5" />
+                                                {person.campus_location.name}
+                                                {person.room &&
+                                                    ` · ${person.room}`}
+                                            </p>
+                                        )}
+                                    </div>
+                                </div>
+                                {person.description && (
+                                    <p className="text-sm text-muted-foreground">
+                                        {person.description}
+                                    </p>
+                                )}
+                                <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+                                    {person.office_hours && (
+                                        <span className="flex items-center gap-1.5">
+                                            <Clock className="size-4 text-muted-foreground" />
+                                            {person.office_hours}
+                                        </span>
+                                    )}
+                                    {person.phone && (
+                                        <a
+                                            href={`tel:${person.phone}`}
+                                            className="flex items-center gap-1.5 tabular-nums"
+                                        >
+                                            <Phone className="size-4 text-muted-foreground" />
+                                            {person.phone}
+                                        </a>
+                                    )}
+                                    {person.email && (
+                                        <a
+                                            href={`mailto:${person.email}`}
+                                            className="flex items-center gap-1.5"
+                                        >
+                                            <Mail className="size-4 text-muted-foreground" />
+                                            {person.email}
+                                        </a>
+                                    )}
+                                </div>
+                                {person.campus_location_id && (
+                                    <Link
+                                        href={directionsHref({
+                                            office: person.id,
                                         })}
                                         className="mt-1 flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 font-semibold text-primary-foreground transition-transform active:scale-[0.98]"
                                     >

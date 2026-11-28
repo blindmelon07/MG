@@ -29,6 +29,7 @@ import {
     Scale,
     Search,
     Trees,
+    UserRound,
     Utensils,
     X,
 } from 'lucide-react';
@@ -41,6 +42,8 @@ import { KioskMarquee } from '@/components/kiosk-marquee';
 import type { MarqueeItem } from '@/components/kiosk-marquee';
 import { PanoramaViewer } from '@/components/panorama-viewer';
 import { Button } from '@/components/ui/button';
+import { WayfindingFabs, WayfindingPanel } from '@/components/wayfinding-fab';
+import type { FabAction } from '@/components/wayfinding-fab';
 import { useGeolocation } from '@/hooks/use-geolocation';
 import type { GeolocationStatus } from '@/hooks/use-geolocation';
 import { createGeoProjector, formatDistance } from '@/lib/campus-geo';
@@ -69,7 +72,9 @@ type Location = CampusMapPoint & { photo_url: string | null };
 
 type Office = {
     id: number;
+    category: 'office' | 'personnel';
     name: string;
+    position: string | null;
     description: string | null;
     phone: string | null;
     office_hours: string | null;
@@ -98,7 +103,16 @@ type Announcement = {
     location: string | null;
 };
 
-/** What the visitor picked: a building, or an office inside one. */
+type FabId = 'office' | 'personnel' | 'destinations' | 'directions';
+
+const FAB_ACTIONS: FabAction<FabId>[] = [
+    { id: 'office', label: 'Search Office', icon: Search },
+    { id: 'personnel', label: 'Find Personnel', icon: UserRound },
+    { id: 'destinations', label: 'Destinations', icon: MapPin },
+    { id: 'directions', label: 'Directions', icon: Navigation },
+];
+
+/** What the visitor picked: a building, or an office (or staff member) inside one. */
 type Destination =
     | { kind: 'building'; location: Location }
     | { kind: 'office'; office: Office; location: Location };
@@ -183,6 +197,37 @@ function iconFor(name: string): LucideIcon {
     ];
 
     return icons.find(([pattern]) => pattern.test(n))?.[1] ?? Building2;
+}
+
+/** One tappable result in a floating-button panel. */
+function FabResult({
+    icon: Icon,
+    title,
+    subtitle,
+    onClick,
+}: {
+    icon: LucideIcon;
+    title: string;
+    subtitle?: string | null;
+    onClick: () => void;
+}) {
+    return (
+        <button
+            type="button"
+            onClick={onClick}
+            className="flex w-full items-center gap-3 rounded-xl border border-white/20 bg-brand-900/60 px-3 py-2.5 text-left leading-tight transition-colors hover:bg-brand-800 active:scale-[0.99]"
+        >
+            <Icon className="size-5 shrink-0 text-gold-300" />
+            <span className="min-w-0">
+                <span className="block text-[15px] font-semibold">{title}</span>
+                {subtitle && (
+                    <span className="block truncate text-xs text-white/60">
+                        {subtitle}
+                    </span>
+                )}
+            </span>
+        </button>
+    );
 }
 
 /** Panel chrome shared by the map and location list. */
@@ -276,12 +321,25 @@ export default function KioskHome({
     const [photoIndex, setPhotoIndex] = useState<number | null>(null);
     // Map area shows the campus route, or the floor inside the building.
     const [inside, setInside] = useState(false);
+    // The floating button in use; the others hide until it's done.
+    const [fab, setFab] = useState<FabId | null>(null);
+    const [fabQuery, setFabQuery] = useState('');
+
+    const openFab = (id: FabId) => {
+        setFabQuery('');
+        setFab(id);
+    };
+    const closeFab = () => {
+        setFab(null);
+        setFabQuery('');
+    };
 
     const reset = () => {
         setDestination(null);
         setPhotoIndex(null);
         setInside(false);
         setQuery('');
+        closeFab();
     };
     useIdleReset(reset);
 
@@ -440,17 +498,48 @@ export default function KioskHome({
     const q = query.trim().toLowerCase();
     const matches = (...fields: (string | null | undefined)[]) =>
         q === '' || fields.some((f) => f?.toLowerCase().includes(q));
-    const shownOffices = offices.filter((o) =>
-        matches(
-            o.name,
-            o.description,
-            o.room,
-            locationById.get(o.campus_location_id)?.name,
-        ),
+    const shownOffices = offices.filter(
+        (o) =>
+            o.category === 'office' &&
+            matches(
+                o.name,
+                o.description,
+                o.room,
+                locationById.get(o.campus_location_id)?.name,
+            ),
     );
     const shownBuildings = locations.filter((l) =>
         matches(l.name, l.description),
     );
+
+    // What the open floating-button panel lists, narrowed by its own search.
+    const fq = fabQuery.trim().toLowerCase();
+    const fabMatches = (...fields: (string | null | undefined)[]) =>
+        fq === '' || fields.some((f) => f?.toLowerCase().includes(fq));
+    const fabEntries = offices.filter(
+        (o) =>
+            o.category === fab &&
+            fabMatches(
+                o.name,
+                o.position,
+                o.description,
+                o.room,
+                locationById.get(o.campus_location_id)?.name,
+            ),
+    );
+    const fabBuildings = locations.filter((l) =>
+        fabMatches(l.name, l.description),
+    );
+    const fabAction = FAB_ACTIONS.find((a) => a.id === fab) ?? null;
+    const fabListEmpty =
+        ((fab === 'office' || fab === 'personnel') &&
+            fabEntries.length === 0) ||
+        (fab === 'destinations' && fabBuildings.length === 0);
+    // Picking a place finishes the search, so every button comes back.
+    const finishWith = (pickIt: () => void) => {
+        pickIt();
+        closeFab();
+    };
 
     const photo =
         photoIndex !== null && walk ? walk.photos[photoIndex] : undefined;
@@ -631,14 +720,14 @@ export default function KioskHome({
                                 </div>
                             )}
 
-                            {!destination && (
+                            {!destination && !fab && (
                                 <div className="pointer-events-none absolute bottom-3 left-3 flex items-center gap-2 rounded-full border border-gold-400/60 bg-brand-950/85 px-4 py-2 text-sm font-semibold shadow-lg backdrop-blur">
                                     <MousePointerClick className="size-4 text-gold-300" />
                                     Touch a place to see how to get there
                                 </div>
                             )}
 
-                            {destination && walk && (
+                            {destination && walk && !fab && (
                                 <div className="pointer-events-none absolute bottom-3 left-3 flex items-center gap-3 rounded-2xl border border-gold-400/60 bg-brand-950/85 px-4 py-2.5 shadow-lg backdrop-blur">
                                     <Navigation className="size-5 text-gold-300" />
                                     <div className="leading-tight">
@@ -736,6 +825,267 @@ export default function KioskHome({
                                         <X />
                                     </Button>
                                 </PanoramaViewer>
+                            )}
+
+                            {fab && photoIndex === null && (
+                                <WayfindingPanel
+                                    className="absolute inset-y-3 left-3 z-20 w-[min(24rem,calc(100%-5.5rem))]"
+                                    title={fabAction!.label}
+                                    icon={fabAction!.icon}
+                                    onClose={closeFab}
+                                >
+                                    {fab !== 'directions' && (
+                                        <div className="relative border-b border-white/10 p-3">
+                                            <Search className="pointer-events-none absolute top-1/2 left-6 size-4 -translate-y-1/2 text-white/60" />
+                                            <input
+                                                type="search"
+                                                value={fabQuery}
+                                                onChange={(e) =>
+                                                    setFabQuery(e.target.value)
+                                                }
+                                                placeholder={
+                                                    fab === 'office'
+                                                        ? 'Search offices'
+                                                        : fab === 'personnel'
+                                                          ? 'Search by name or position'
+                                                          : 'Search buildings and places'
+                                                }
+                                                className="h-11 w-full rounded-full border border-white/20 bg-brand-900/70 pr-3 pl-9 text-[15px] text-white placeholder:text-white/50 focus:border-gold-400 focus:outline-none"
+                                            />
+                                        </div>
+                                    )}
+
+                                    <div className="min-h-0 flex-1 [scrollbar-width:none] space-y-2 overflow-y-auto p-3 [&::-webkit-scrollbar]:hidden">
+                                        {(fab === 'office' ||
+                                            fab === 'personnel') &&
+                                            fabEntries.map((entry) => (
+                                                <FabResult
+                                                    key={entry.id}
+                                                    icon={
+                                                        fab === 'office'
+                                                            ? DoorOpen
+                                                            : UserRound
+                                                    }
+                                                    title={entry.name}
+                                                    subtitle={[
+                                                        entry.position,
+                                                        locationById.get(
+                                                            entry.campus_location_id,
+                                                        )?.name,
+                                                        entry.room,
+                                                    ]
+                                                        .filter(Boolean)
+                                                        .join(' · ')}
+                                                    onClick={() =>
+                                                        finishWith(() =>
+                                                            pickOffice(entry),
+                                                        )
+                                                    }
+                                                />
+                                            ))}
+
+                                        {fab === 'destinations' &&
+                                            fabBuildings.map((location) => (
+                                                <FabResult
+                                                    key={location.id}
+                                                    icon={iconFor(
+                                                        location.name,
+                                                    )}
+                                                    title={location.name}
+                                                    subtitle={
+                                                        location.description
+                                                    }
+                                                    onClick={() =>
+                                                        finishWith(() =>
+                                                            pick({
+                                                                kind: 'building',
+                                                                location,
+                                                            }),
+                                                        )
+                                                    }
+                                                />
+                                            ))}
+
+                                        {fabListEmpty && (
+                                            <p className="py-6 text-center text-sm text-white/60">
+                                                {fq
+                                                    ? `Nothing matches “${fabQuery.trim()}”.`
+                                                    : fab === 'personnel'
+                                                      ? 'No staff have been added to the directory yet.'
+                                                      : 'Nothing here yet.'}
+                                            </p>
+                                        )}
+
+                                        {fab === 'directions' &&
+                                            !destination && (
+                                                <div className="space-y-3 py-2 text-[15px]">
+                                                    <p className="text-white/85">
+                                                        Choose where you want to
+                                                        go first.
+                                                    </p>
+                                                    {FAB_ACTIONS.filter(
+                                                        (a) =>
+                                                            a.id !==
+                                                            'directions',
+                                                    ).map((a) => (
+                                                        <FabResult
+                                                            key={a.id}
+                                                            icon={a.icon}
+                                                            title={a.label}
+                                                            onClick={() =>
+                                                                openFab(a.id)
+                                                            }
+                                                        />
+                                                    ))}
+                                                </div>
+                                            )}
+
+                                        {fab === 'directions' &&
+                                            destination &&
+                                            !showKiosk && (
+                                                <div className="space-y-3 py-2 text-[15px]">
+                                                    <p className="text-white/85">
+                                                        To {name}: turn on “Use
+                                                        my location”, or let
+                                                        your phone guide you.
+                                                    </p>
+                                                    <Link
+                                                        href={mapsIndex({
+                                                            query: {
+                                                                location:
+                                                                    destination
+                                                                        .location
+                                                                        .id,
+                                                            },
+                                                        })}
+                                                        className="flex items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-gold-300 to-gold-500 px-4 py-3 font-bold text-brand-950"
+                                                    >
+                                                        <Navigation className="size-5" />
+                                                        Navigate with my phone
+                                                    </Link>
+                                                </div>
+                                            )}
+
+                                        {fab === 'directions' &&
+                                            destination &&
+                                            showKiosk &&
+                                            !walk && (
+                                                <p className="py-2 text-sm text-white/75">
+                                                    Couldn’t work out a walking
+                                                    route to {name}. Please ask
+                                                    the guard or a staff member
+                                                    for directions.
+                                                </p>
+                                            )}
+
+                                        {fab === 'directions' &&
+                                            destination &&
+                                            showKiosk &&
+                                            walk && (
+                                                <>
+                                                    <div className="rounded-xl bg-brand-900/70 p-3">
+                                                        <div className="font-bold">
+                                                            To {name}
+                                                        </div>
+                                                        <div className="text-sm text-white/75">
+                                                            {projector
+                                                                ? `${formatDistance(walk.guide.length)} · about ${walkingMinutes(walk.guide.length)} min walk`
+                                                                : 'Follow the blue line on the map'}
+                                                        </div>
+                                                    </div>
+                                                    {(walk.photos.length > 0 ||
+                                                        walk.indoor) && (
+                                                        <div className="flex gap-2">
+                                                            {walk.photos
+                                                                .length > 0 && (
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() =>
+                                                                        finishWith(
+                                                                            () =>
+                                                                                setPhotoIndex(
+                                                                                    0,
+                                                                                ),
+                                                                        )
+                                                                    }
+                                                                    className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-brand-800 px-3 py-2.5 text-sm font-semibold"
+                                                                >
+                                                                    <Orbit className="size-5 text-gold-300" />
+                                                                    360° preview
+                                                                </button>
+                                                            )}
+                                                            {walk.indoor && (
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() =>
+                                                                        setInside(
+                                                                            !inside,
+                                                                        )
+                                                                    }
+                                                                    className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-brand-800 px-3 py-2.5 text-sm font-semibold"
+                                                                >
+                                                                    <DoorOpen className="size-5 text-gold-300" />
+                                                                    {inside
+                                                                        ? 'Campus route'
+                                                                        : 'Floor map'}
+                                                                </button>
+                                                            )}
+                                                        </div>
+                                                    )}
+                                                    <ol className="space-y-1.5">
+                                                        {[
+                                                            ...walk.steps,
+                                                            ...(walk.indoor
+                                                                ?.steps ?? []),
+                                                        ].map(
+                                                            (step, i, all) => (
+                                                                <li
+                                                                    key={i}
+                                                                    className="flex items-start gap-2.5 rounded-xl bg-white/10 p-2.5"
+                                                                >
+                                                                    <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-gold-400/20 text-gold-300">
+                                                                        {i ===
+                                                                        all.length -
+                                                                            1 ? (
+                                                                            <MapPin className="size-5" />
+                                                                        ) : (
+                                                                            <TurnIcon
+                                                                                turn={
+                                                                                    step.turn
+                                                                                }
+                                                                            />
+                                                                        )}
+                                                                    </span>
+                                                                    <span className="pt-1 text-[15px] leading-snug">
+                                                                        {
+                                                                            step.text
+                                                                        }
+                                                                    </span>
+                                                                </li>
+                                                            ),
+                                                        )}
+                                                    </ol>
+                                                    <button
+                                                        type="button"
+                                                        onClick={closeFab}
+                                                        className="w-full rounded-xl bg-gradient-to-b from-gold-300 to-gold-500 py-2.5 font-bold text-brand-950"
+                                                    >
+                                                        Done
+                                                    </button>
+                                                </>
+                                            )}
+                                    </div>
+                                </WayfindingPanel>
+                            )}
+
+                            {photoIndex === null && (
+                                <WayfindingFabs
+                                    className="absolute right-3 bottom-3 z-20"
+                                    actions={FAB_ACTIONS}
+                                    active={fab}
+                                    onSelect={openFab}
+                                    onClose={closeFab}
+                                />
                             )}
                         </div>
                     </section>
@@ -953,6 +1303,15 @@ export default function KioskHome({
                                             <h3 className="text-2xl leading-tight font-extrabold text-brand-800">
                                                 {name}
                                             </h3>
+                                            {destination.kind === 'office' &&
+                                                destination.office.position && (
+                                                    <p className="mt-0.5 text-[15px] font-semibold text-brand-950">
+                                                        {
+                                                            destination.office
+                                                                .position
+                                                        }
+                                                    </p>
+                                                )}
                                             {destination.kind === 'office' && (
                                                 <p className="mt-0.5 flex items-center gap-1 text-sm font-semibold text-brand-700">
                                                     <MapPin className="size-4 shrink-0" />

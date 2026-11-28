@@ -26,12 +26,16 @@ import { Textarea } from '@/components/ui/textarea';
 import type { RoomKind } from '@/lib/floor-plans';
 import { index as directoryIndex } from '@/routes/admin/directory-entries';
 
-type Category = 'office' | 'hotline';
+type Category = 'office' | 'personnel' | 'hotline';
+
+/** Offices and staff sit somewhere on campus; hotlines are just numbers. */
+const isPlaced = (kind: Category) => kind !== 'hotline';
 
 type Entry = {
     id: number;
     category: Category;
     name: string;
+    position: string | null;
     description: string | null;
     phone: string | null;
     email: string | null;
@@ -56,6 +60,11 @@ const SECTIONS: { value: Category; label: string; hint: string }[] = [
         value: 'office',
         label: 'Offices',
         hint: 'Pick the building so the kiosk can give directions to it.',
+    },
+    {
+        value: 'personnel',
+        label: 'Personnel',
+        hint: 'School staff visitors may look for. Set where they can be found so the kiosk can show the way.',
     },
     {
         value: 'hotline',
@@ -108,7 +117,7 @@ function EntryFields({
                 type="hidden"
                 name="floor_room"
                 value={
-                    kind === 'office' && shownFloorRoom !== NO_LOCATION
+                    isPlaced(kind) && shownFloorRoom !== NO_LOCATION
                         ? shownFloorRoom
                         : ''
                 }
@@ -131,6 +140,7 @@ function EntryFields({
                         </SelectTrigger>
                         <SelectContent>
                             <SelectItem value="office">Office</SelectItem>
+                            <SelectItem value="personnel">Personnel</SelectItem>
                             <SelectItem value="hotline">Hotline</SelectItem>
                         </SelectContent>
                     </Select>
@@ -146,17 +156,33 @@ function EntryFields({
                         placeholder={
                             kind === 'office'
                                 ? "Registrar's Office"
-                                : 'School Clinic'
+                                : kind === 'personnel'
+                                  ? 'Juan Dela Cruz'
+                                  : 'School Clinic'
                         }
                     />
                     <InputError message={errors.name} />
                 </div>
             </div>
 
+            {kind === 'personnel' && (
+                <div className="grid gap-2">
+                    <Label htmlFor="position">Position</Label>
+                    <Input
+                        id="position"
+                        name="position"
+                        required
+                        defaultValue={entry?.position ?? ''}
+                        placeholder="School Registrar"
+                    />
+                    <InputError message={errors.position} />
+                </div>
+            )}
+
             <div className="grid grid-cols-2 gap-4">
                 <div className="grid gap-2">
                     <Label htmlFor="phone">
-                        Phone {kind === 'office' && '(optional)'}
+                        Phone {isPlaced(kind) && '(optional)'}
                     </Label>
                     <Input
                         id="phone"
@@ -179,7 +205,7 @@ function EntryFields({
                 </div>
             </div>
 
-            {kind === 'office' && (
+            {isPlaced(kind) && (
                 <>
                     <div className="grid grid-cols-2 gap-4">
                         <div className="grid gap-2">
@@ -258,7 +284,11 @@ function EntryFields({
                         </div>
                     )}
                     <div className="grid gap-2">
-                        <Label htmlFor="office_hours">Office hours</Label>
+                        <Label htmlFor="office_hours">
+                            {kind === 'personnel'
+                                ? 'Available hours'
+                                : 'Office hours'}
+                        </Label>
                         <Input
                             id="office_hours"
                             name="office_hours"
@@ -317,7 +347,7 @@ export default function DirectoryIndex({
             <div className="flex flex-1 flex-col gap-6 p-4">
                 <Heading
                     title="School Directory"
-                    description="Offices and hotlines shown on the kiosk's Directory page. Major buildings come from the Campus Map pins."
+                    description="Offices, personnel and hotlines shown on the kiosk's Directory page and 3D map. Major buildings come from the Campus Map pins."
                 />
 
                 {SECTIONS.map((section) => {
@@ -344,9 +374,9 @@ export default function DirectoryIndex({
                                     onClick={() => setCreating(section.value)}
                                 >
                                     <Plus /> Add{' '}
-                                    {section.value === 'office'
-                                        ? 'office'
-                                        : 'hotline'}
+                                    {section.value === 'personnel'
+                                        ? 'person'
+                                        : section.value}
                                 </Button>
                             </div>
                             <div className="overflow-x-auto rounded-xl border border-sidebar-border/70 dark:border-sidebar-border">
@@ -359,7 +389,7 @@ export default function DirectoryIndex({
                                             <th className="px-4 py-2 font-medium">
                                                 Phone
                                             </th>
-                                            {section.value === 'office' && (
+                                            {isPlaced(section.value) && (
                                                 <th className="px-4 py-2 font-medium">
                                                     Location
                                                 </th>
@@ -389,6 +419,11 @@ export default function DirectoryIndex({
                                             >
                                                 <td className="px-4 py-2 font-medium">
                                                     {entry.name}
+                                                    {entry.position && (
+                                                        <span className="block text-xs font-normal text-muted-foreground">
+                                                            {entry.position}
+                                                        </span>
+                                                    )}
                                                 </td>
                                                 <td className="px-4 py-2 tabular-nums">
                                                     {entry.phone ?? (
@@ -397,7 +432,7 @@ export default function DirectoryIndex({
                                                         </span>
                                                     )}
                                                 </td>
-                                                {section.value === 'office' && (
+                                                {isPlaced(section.value) && (
                                                     <td className="px-4 py-2">
                                                         {entry.campus_location
                                                             ?.name ?? (

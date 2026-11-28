@@ -30,6 +30,15 @@ class DirectoryEntryFactory extends Factory
         ];
     }
 
+    public function personnel(): static
+    {
+        return $this->state(fn () => [
+            'category' => 'personnel',
+            'name' => fake()->name(),
+            'position' => fake()->jobTitle(),
+        ]);
+    }
+
     public function hotline(): static
     {
         return $this->state(fn () => [
