@@ -51,6 +51,7 @@ import type { GeoReferencePoint } from '@/lib/campus-geo';
 import { createRouter } from '@/lib/campus-route';
 import { entranceApproach, planIndoorWalk } from '@/lib/floor-plans';
 import type { FloorPlan } from '@/lib/floor-plans';
+import { track } from '@/lib/kiosk-analytics';
 import {
     describeWalk,
     metersConverter,
@@ -333,6 +334,40 @@ export default function KioskHome({
         setFab(null);
         setFabQuery('');
     };
+
+    // Popular-search reports: what the visitor picked, and what they had
+    // typed to find it. Read through a ref so typing alone isn't counted.
+    // Picking a place clears the search box in the same render, so this
+    // effect runs before the one below and still sees the words typed.
+    const typedRef = useRef('');
+
+    useEffect(() => {
+        if (!destination) {
+            return;
+        }
+
+        track(
+            destination.kind === 'building'
+                ? {
+                      type: 'search',
+                      category: 'building',
+                      subject_id: destination.location.id,
+                      label: destination.location.name,
+                      term: typedRef.current || null,
+                  }
+                : {
+                      type: 'search',
+                      category: destination.office.category,
+                      subject_id: destination.office.id,
+                      label: destination.office.name,
+                      term: typedRef.current || null,
+                  },
+        );
+    }, [destination]);
+
+    useEffect(() => {
+        typedRef.current = fabQuery.trim() || query.trim();
+    }, [fabQuery, query]);
 
     const reset = () => {
         setDestination(null);

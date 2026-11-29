@@ -26,6 +26,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $event_start_at
  * @property Carbon|null $event_end_at
  * @property Carbon|null $published_at
+ * @property Carbon|null $archived_at
  */
 #[Fillable([
     'created_by',
@@ -42,6 +43,7 @@ use Illuminate\Support\Carbon;
     'audience',
     'personnel_roles',
     'published_at',
+    'archived_at',
 ])]
 class Announcement extends Model
 {
@@ -70,6 +72,7 @@ class Announcement extends Model
             'event_start_at' => 'datetime:Y-m-d\TH:i:s',
             'event_end_at' => 'datetime:Y-m-d\TH:i:s',
             'published_at' => 'datetime',
+            'archived_at' => 'datetime',
             'personnel_roles' => 'array',
             'is_featured' => 'boolean',
         ];

@@ -12,6 +12,7 @@ use App\Models\CampusLocation;
 use App\Models\Student;
 use App\Services\SmsService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -22,10 +23,16 @@ class AnnouncementController extends Controller
 {
     use GeneratesUniqueSlug, HandlesMediaUploads;
 
-    public function index(): Response
+    public function index(Request $request): Response
     {
+        $status = in_array($request->query('status'), ['draft', 'published', 'archived'], true)
+            ? (string) $request->query('status')
+            : null;
+
         return Inertia::render('admin/announcements/index', [
+            'status' => $status,
             'announcements' => Announcement::with('creator')
+                ->when($status, fn ($query) => $query->where('status', $status))
                 ->latest()
                 ->paginate(15)
                 ->withQueryString(),
@@ -84,6 +91,11 @@ class AnnouncementController extends Controller
             $data['published_at'] = null;
         }
 
+        // Archiving keeps when it was published, for the reports.
+        $data['archived_at'] = $data['status'] === 'archived'
+            ? ($announcement->archived_at ?? Carbon::now())
+            : null;
+
         $announcement->update($data);
 
         $announcement->students()->sync($announcement->audience === 'targeted' ? $studentIds : []);
@@ -99,6 +111,35 @@ class AnnouncementController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Announcement updated.')]);
 
         return to_route('admin.announcements.index');
+    }
+
+    /**
+     * Take an announcement off the kiosk but keep it on record.
+     */
+    public function archive(Announcement $announcement): RedirectResponse
+    {
+        $announcement->update(['status' => 'archived', 'archived_at' => Carbon::now()]);
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Announcement archived.')]);
+
+        return back();
+    }
+
+    /**
+     * Put an archived announcement back on the kiosk. It was already sent
+     * out once, so no SMS goes out again.
+     */
+    public function restore(Announcement $announcement): RedirectResponse
+    {
+        $announcement->update([
+            'status' => 'published',
+            'archived_at' => null,
+            'published_at' => $announcement->published_at ?? Carbon::now(),
+        ]);
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Announcement restored.')]);
+
+        return back();
     }
 
     public function destroy(Announcement $announcement): RedirectResponse

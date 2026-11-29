@@ -35,8 +35,16 @@ return [
         'announcements.*',
         'maps.*',
         'chatbot.*',
+        'analytics.*',
+        'feedback.*',
         'student.*',
         'storage.local',
     ],
+
+    /*
+    | Reports & Analytics count days and hours in the campus's own time zone
+    | (the database stores UTC).
+    */
+    'report_timezone' => env('REPORTS_TIMEZONE', 'Asia/Manila'),
 
 ];

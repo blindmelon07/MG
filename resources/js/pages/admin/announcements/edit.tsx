@@ -53,7 +53,7 @@ type Announcement = {
     title: string;
     content: string;
     type: 'announcement' | 'event';
-    status: 'draft' | 'published';
+    status: 'draft' | 'published' | 'archived';
     is_featured: boolean;
     audience: 'all' | 'targeted' | 'none';
     personnel_roles: string[] | null;
@@ -245,6 +245,9 @@ export default function AnnouncementsEdit({
                                         </SelectItem>
                                         <SelectItem value="published">
                                             Published
+                                        </SelectItem>
+                                        <SelectItem value="archived">
+                                            Archived (hidden from the kiosk)
                                         </SelectItem>
                                     </SelectContent>
                                 </Select>

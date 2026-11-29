@@ -1,5 +1,12 @@
-import { Form, Head, Link } from '@inertiajs/react';
-import { Pencil, Plus, Star, Trash2 } from 'lucide-react';
+import { Form, Head, Link, router } from '@inertiajs/react';
+import {
+    Archive,
+    ArchiveRestore,
+    Pencil,
+    Plus,
+    Star,
+    Trash2,
+} from 'lucide-react';
 import { useState } from 'react';
 import AnnouncementController from '@/actions/App/Http/Controllers/Admin/AnnouncementController';
 import Heading from '@/components/heading';
@@ -13,10 +20,13 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
+import { cn } from '@/lib/utils';
 import {
+    archive,
     create,
     edit,
     index as announcementsIndex,
+    restore,
 } from '@/routes/admin/announcements';
 import type { Paginated } from '@/types/pagination';
 
@@ -24,16 +34,25 @@ type Announcement = {
     id: number;
     title: string;
     type: 'announcement' | 'event';
-    status: 'draft' | 'published';
+    status: 'draft' | 'published' | 'archived';
     is_featured: boolean;
     event_start_at: string | null;
     creator: { id: number; name: string };
 };
 
+const STATUS_FILTERS = [
+    { value: null, label: 'All' },
+    { value: 'published', label: 'Published' },
+    { value: 'draft', label: 'Drafts' },
+    { value: 'archived', label: 'Archived' },
+] as const;
+
 export default function AnnouncementsIndex({
     announcements,
+    status,
 }: {
     announcements: Paginated<Announcement>;
+    status: Announcement['status'] | null;
 }) {
     const [deleting, setDeleting] = useState<Announcement | null>(null);
 
@@ -53,6 +72,29 @@ export default function AnnouncementsIndex({
                             <Plus /> New Announcement
                         </Link>
                     </Button>
+                </div>
+
+                <div className="flex flex-wrap gap-1.5">
+                    {STATUS_FILTERS.map((filter) => (
+                        <Button
+                            key={filter.label}
+                            size="sm"
+                            variant={
+                                status === filter.value ? 'default' : 'outline'
+                            }
+                            asChild
+                        >
+                            <Link
+                                href={announcementsIndex({
+                                    query: filter.value
+                                        ? { status: filter.value }
+                                        : {},
+                                })}
+                            >
+                                {filter.label}
+                            </Link>
+                        </Button>
+                    ))}
                 </div>
 
                 <div className="overflow-x-auto rounded-xl border border-sidebar-border/70 dark:border-sidebar-border">
@@ -79,7 +121,9 @@ export default function AnnouncementsIndex({
                                         colSpan={5}
                                         className="px-4 py-6 text-center text-muted-foreground"
                                     >
-                                        No announcements yet.
+                                        {status
+                                            ? 'No announcements with this status.'
+                                            : 'No announcements yet.'}
                                     </td>
                                 </tr>
                             )}
@@ -108,8 +152,16 @@ export default function AnnouncementsIndex({
                                                 announcement.status ===
                                                 'published'
                                                     ? 'default'
-                                                    : 'secondary'
+                                                    : announcement.status ===
+                                                        'archived'
+                                                      ? 'outline'
+                                                      : 'secondary'
                                             }
+                                            className={cn(
+                                                announcement.status ===
+                                                    'archived' &&
+                                                    'text-muted-foreground',
+                                            )}
                                         >
                                             {announcement.status}
                                         </Badge>
@@ -119,6 +171,55 @@ export default function AnnouncementsIndex({
                                     </td>
                                     <td className="px-4 py-2">
                                         <div className="flex justify-end gap-2">
+                                            {announcement.status ===
+                                            'archived' ? (
+                                                <Button
+                                                    variant="ghost"
+                                                    size="icon"
+                                                    title="Restore to the kiosk"
+                                                    onClick={() =>
+                                                        router.post(
+                                                            restore(
+                                                                announcement.id,
+                                                            ).url,
+                                                            {},
+                                                            {
+                                                                preserveScroll: true,
+                                                            },
+                                                        )
+                                                    }
+                                                >
+                                                    <ArchiveRestore />
+                                                    <span className="sr-only">
+                                                        Restore
+                                                    </span>
+                                                </Button>
+                                            ) : (
+                                                announcement.status ===
+                                                    'published' && (
+                                                    <Button
+                                                        variant="ghost"
+                                                        size="icon"
+                                                        title="Archive: hide from the kiosk but keep on record"
+                                                        onClick={() =>
+                                                            router.post(
+                                                                archive(
+                                                                    announcement.id,
+                                                                ).url,
+                                                                {},
+                                                                {
+                                                                    preserveScroll: true,
+                                                                },
+                                                            )
+                                                        }
+                                                    >
+                                                        <Archive />
+                                                        <span className="sr-only">
+                                                            Archive
+                                                        </span>
+                                                    </Button>
+                                                )
+                                            )}
                                             <Button
                                                 variant="ghost"
                                                 size="icon"

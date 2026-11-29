@@ -14,13 +14,18 @@ import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import ChatbotWidget from '@/components/chatbot-widget';
 import { KioskBrandHeader } from '@/components/kiosk-brand-header';
+import { KioskFeedback } from '@/components/kiosk-feedback';
 import { KioskKeyboard } from '@/components/kiosk-keyboard';
-import { KioskScreenSaver } from '@/components/kiosk-screen-saver';
+import {
+    KioskScreenSaver,
+    SCREEN_SAVER_EVENT,
+} from '@/components/kiosk-screen-saver';
 import { KioskThemeStyle } from '@/components/kiosk-theme-style';
 import { Button } from '@/components/ui/button';
 import { useAppearance } from '@/hooks/use-appearance';
 import { useInstallPrompt } from '@/hooks/use-install-prompt';
 import { useKioskLockdown } from '@/hooks/use-kiosk-lockdown';
+import { endVisit, track } from '@/lib/kiosk-analytics';
 import { cn } from '@/lib/utils';
 import { home } from '@/routes';
 import { index as announcementsIndex } from '@/routes/announcements';
@@ -76,6 +81,21 @@ function isActive(currentUrl: string, href: string) {
     const target = new URL(href, 'http://x').pathname;
 
     return target === '/' ? current === '/' : current.startsWith(target);
+}
+
+/** Counts each kiosk page opened, for Reports & Analytics. */
+function usePageViews(url: string) {
+    const path = url.split('?')[0];
+
+    useEffect(() => {
+        track({ type: 'page_view', path });
+    }, [path]);
+
+    useEffect(() => {
+        window.addEventListener(SCREEN_SAVER_EVENT, endVisit);
+
+        return () => window.removeEventListener(SCREEN_SAVER_EVENT, endVisit);
+    }, []);
 }
 
 function InstallButton({ className }: { className?: string }) {
@@ -140,6 +160,7 @@ export default function KioskLayout({
     const { url, props } = usePage();
     const kioskMode = props.kioskMode;
     useKioskLockdown(kioskMode);
+    usePageViews(url);
 
     return (
         <div
@@ -186,6 +207,7 @@ export default function KioskLayout({
                     </Link>
 
                     {!kioskMode && <InstallButton className="shrink-0" />}
+                    <KioskFeedback compact className="shrink-0" />
                     <ThemeToggle className="shrink-0" />
                 </div>
             </header>
@@ -203,6 +225,7 @@ export default function KioskLayout({
                         {!kioskMode && (
                             <InstallButton className="rounded-full border-white/30 bg-white/10 text-white hover:bg-white/20 hover:text-white" />
                         )}
+                        <KioskFeedback className="rounded-full border-white/30 bg-white/10 text-white hover:bg-white/20 hover:text-white" />
                         <ThemeToggle className="rounded-full border-white/30 bg-white/10 text-white hover:bg-white/20 hover:text-white" />
                     </>
                 }

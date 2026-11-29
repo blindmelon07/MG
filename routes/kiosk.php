@@ -1,8 +1,10 @@
 <?php
 
+use App\Http\Controllers\Kiosk\AnalyticsController;
 use App\Http\Controllers\Kiosk\AnnouncementController;
 use App\Http\Controllers\Kiosk\ChatbotController;
 use App\Http\Controllers\Kiosk\DirectoryController;
+use App\Http\Controllers\Kiosk\FeedbackController;
 use App\Http\Controllers\Kiosk\HomeController;
 use App\Http\Controllers\Kiosk\ManualController;
 use App\Http\Controllers\Kiosk\MapController;
@@ -43,3 +45,11 @@ Route::prefix('chatbot')->name('chatbot.')->group(function () {
         ->middleware('throttle:20,1')
         ->name('feedback');
 });
+
+// Anonymous usage and feedback for Reports & Analytics.
+Route::post('analytics/events', [AnalyticsController::class, 'store'])
+    ->middleware('throttle:120,1')
+    ->name('analytics.events.store');
+Route::post('feedback', [FeedbackController::class, 'store'])
+    ->middleware('throttle:10,1')
+    ->name('feedback.store');

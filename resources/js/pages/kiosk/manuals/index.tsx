@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { track } from '@/lib/kiosk-analytics';
 import { index as manualsIndex, show as manualShow } from '@/routes/manuals';
 
 type Category = {
@@ -33,6 +34,11 @@ export default function KioskManualsIndex({
 
     function search(e: React.FormEvent) {
         e.preventDefault();
+
+        if (query.trim()) {
+            track({ type: 'search', category: 'manual', term: query });
+        }
+
         router.get(
             manualsIndex().url,
             { q: query || undefined, category: filters.category },
@@ -105,13 +111,15 @@ export default function KioskManualsIndex({
 
                 {manuals.length === 0 ? (
                     <p className="text-muted-foreground">
-                        No manuals found. Try a different search or
-                        category.
+                        No manuals found. Try a different search or category.
                     </p>
                 ) : (
                     <div className="grid gap-4 sm:grid-cols-2">
                         {manuals.map((manual) => (
-                            <Link key={manual.id} href={manualShow(manual.slug)}>
+                            <Link
+                                key={manual.id}
+                                href={manualShow(manual.slug)}
+                            >
                                 <Card className="h-full transition-colors hover:border-primary">
                                     <CardHeader>
                                         <CardTitle>{manual.title}</CardTitle>

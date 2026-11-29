@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { track } from '@/lib/kiosk-analytics';
 import {
     index as announcementsIndex,
     show as announcementShow,
@@ -38,6 +39,11 @@ export default function KioskAnnouncementsIndex({
 
     function search(e: React.FormEvent) {
         e.preventDefault();
+
+        if (query.trim()) {
+            track({ type: 'search', category: 'announcement', term: query });
+        }
+
         router.get(
             announcementsIndex().url,
             { q: query || undefined, type: filters.type },
@@ -136,10 +142,8 @@ export default function KioskAnnouncementsIndex({
                                                     ).toLocaleString(
                                                         undefined,
                                                         {
-                                                            dateStyle:
-                                                                'medium',
-                                                            timeStyle:
-                                                                'short',
+                                                            dateStyle: 'medium',
+                                                            timeStyle: 'short',
                                                         },
                                                     )}
                                                 </div>

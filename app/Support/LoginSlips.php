@@ -56,7 +56,7 @@ class LoginSlips
     /**
      * Embedded as a data URI so dompdf never fetches anything remotely.
      */
-    private static function logo(): ?string
+    public static function logo(): ?string
     {
         $path = config('school.logo');
 

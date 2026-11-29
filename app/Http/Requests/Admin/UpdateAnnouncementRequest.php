@@ -27,7 +27,7 @@ class UpdateAnnouncementRequest extends FormRequest
             'event_end_at' => ['nullable', 'date', 'after_or_equal:event_start_at'],
             'location' => ['nullable', 'string', 'max:255'],
             'campus_location_id' => ['nullable', 'integer', 'exists:campus_locations,id'],
-            'status' => ['required', Rule::in(['draft', 'published'])],
+            'status' => ['required', Rule::in(['draft', 'published', 'archived'])],
             'is_featured' => ['nullable', 'boolean'],
             'audience' => ['required', Rule::in(['all', 'targeted', 'none'])],
             'student_ids' => ['required_if:audience,targeted', 'array'],

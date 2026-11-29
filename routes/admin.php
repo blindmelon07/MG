@@ -18,6 +18,7 @@ use App\Http\Controllers\Admin\ManualCategoryController;
 use App\Http\Controllers\Admin\ManualController;
 use App\Http\Controllers\Admin\ManualMediaController;
 use App\Http\Controllers\Admin\MapReferencePointController;
+use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Admin\SchoolYearController;
 use App\Http\Controllers\Admin\ScreenSaverController;
 use App\Http\Controllers\Admin\SectionController;
@@ -46,6 +47,8 @@ Route::middleware(['auth', 'verified', 'two_factor'])->prefix('admin')->name('ad
         Route::resource('announcements', AnnouncementController::class)
             ->except(['show']);
 
+        Route::post('announcements/{announcement}/archive', [AnnouncementController::class, 'archive'])->name('announcements.archive');
+        Route::post('announcements/{announcement}/restore', [AnnouncementController::class, 'restore'])->name('announcements.restore');
         Route::post('announcements/{announcement}/media', [AnnouncementMediaController::class, 'store'])->name('announcements.media.store');
         Route::delete('announcements/{announcement}/media/{media}', [AnnouncementMediaController::class, 'destroy'])->name('announcements.media.destroy');
 
@@ -74,6 +77,11 @@ Route::middleware(['auth', 'verified', 'two_factor'])->prefix('admin')->name('ad
         Route::resource('screen-saver-slides', ScreenSaverController::class)
             ->only(['index', 'store', 'update', 'destroy']);
         Route::put('screen-saver-settings', [ScreenSaverController::class, 'updateSettings'])->name('screen-saver-settings.update');
+
+        Route::get('reports', [ReportController::class, 'index'])->name('reports.index');
+        Route::get('reports/export/{format}', [ReportController::class, 'export'])
+            ->whereIn('format', ['pdf', 'xlsx'])
+            ->name('reports.export');
 
         Route::get('kiosk-theme', [KioskThemeController::class, 'edit'])->name('kiosk-theme.edit');
         Route::put('kiosk-theme', [KioskThemeController::class, 'update'])->name('kiosk-theme.update');

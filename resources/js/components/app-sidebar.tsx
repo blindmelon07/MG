@@ -3,6 +3,7 @@ import {
     BookMarked,
     BookOpen,
     BookUser,
+    ChartColumn,
     Building2,
     CalendarRange,
     ClipboardList,
@@ -48,6 +49,7 @@ import { index as gradesIndex } from '@/routes/admin/grades';
 import { edit as kioskThemeEdit } from '@/routes/admin/kiosk-theme';
 import { index as manualCategoriesIndex } from '@/routes/admin/manual-categories';
 import { index as manualsIndex } from '@/routes/admin/manuals';
+import { index as reportsIndex } from '@/routes/admin/reports';
 import { index as schoolYearsIndex } from '@/routes/admin/school-years';
 import { index as screenSaverIndex } from '@/routes/admin/screen-saver-slides';
 import { index as sectionsIndex } from '@/routes/admin/sections';
@@ -69,6 +71,11 @@ export function AppSidebar() {
         ...(hasRole(user, 'admin')
             ? [
                   { title: 'Dashboard', href: dashboard(), icon: LayoutGrid },
+                  {
+                      title: 'Reports & Analytics',
+                      href: reportsIndex(),
+                      icon: ChartColumn,
+                  },
                   { title: 'Manuals', href: manualsIndex(), icon: BookOpen },
                   {
                       title: 'Manual Categories',

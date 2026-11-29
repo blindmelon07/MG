@@ -4,6 +4,8 @@ namespace App\Support\Sync;
 
 use App\Models\ChatbotFaq;
 use App\Models\ChatbotLog;
+use App\Models\KioskEvent;
+use App\Models\KioskFeedback;
 use App\Models\Student;
 use App\Models\Subject;
 use Illuminate\Support\Carbon;
@@ -31,6 +33,8 @@ class SyncPushHandler
             'student.login' => $this->login($payload, $at),
             'chatbot.log' => $this->chatbotLog($payload),
             'chatbot.feedback' => $this->chatbotFeedback($payload),
+            'kiosk.event' => $this->kioskEvent($payload, $kiosk),
+            'kiosk.feedback' => $this->kioskFeedback($payload, $kiosk),
             default => $this->unknown($event['type'], $kiosk),
         };
     }
@@ -123,6 +127,59 @@ class SyncPushHandler
     {
         return ChatbotLog::where('uuid', $payload['uuid'] ?? null)
             ->update(['was_helpful' => (bool) ($payload['helpful'] ?? false)]) > 0;
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     */
+    private function kioskEvent(array $payload, string $kiosk): bool
+    {
+        $type = (string) ($payload['type'] ?? '');
+        $category = $payload['category'] ?? null;
+
+        if (! in_array($type, KioskEvent::TYPES, true) || ($category !== null && ! in_array($category, KioskEvent::CATEGORIES, true))) {
+            return false;
+        }
+
+        KioskEvent::firstOrCreate(['uuid' => (string) $payload['uuid']], [
+            'session_id' => mb_substr((string) ($payload['session_id'] ?? ''), 0, 64),
+            'source' => 'kiosk',
+            'kiosk' => mb_substr((string) ($payload['kiosk'] ?? $kiosk), 0, 100),
+            'type' => $type,
+            'category' => $category,
+            'subject_id' => isset($payload['subject_id']) ? (int) $payload['subject_id'] : null,
+            'label' => isset($payload['label']) ? mb_substr((string) $payload['label'], 0, 255) : null,
+            'term' => isset($payload['term']) ? mb_substr((string) $payload['term'], 0, 100) : null,
+            'path' => isset($payload['path']) ? mb_substr((string) $payload['path'], 0, 255) : null,
+            'occurred_at' => Carbon::parse($payload['occurred_at'] ?? now()),
+        ]);
+
+        return true;
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     */
+    private function kioskFeedback(array $payload, string $kiosk): bool
+    {
+        $rating = (int) ($payload['rating'] ?? 0);
+        $topic = $payload['topic'] ?? null;
+
+        if ($rating < 1 || $rating > 5 || ($topic !== null && ! array_key_exists($topic, KioskFeedback::TOPICS))) {
+            return false;
+        }
+
+        KioskFeedback::firstOrCreate(['uuid' => (string) $payload['uuid']], [
+            'session_id' => isset($payload['session_id']) ? mb_substr((string) $payload['session_id'], 0, 64) : null,
+            'source' => 'kiosk',
+            'kiosk' => mb_substr((string) ($payload['kiosk'] ?? $kiosk), 0, 100),
+            'rating' => $rating,
+            'topic' => $topic,
+            'comment' => isset($payload['comment']) ? mb_substr((string) $payload['comment'], 0, 1000) : null,
+            'created_at' => Carbon::parse($payload['created_at'] ?? now()),
+        ]);
+
+        return true;
     }
 
     private function unknown(string $type, string $kiosk): bool
