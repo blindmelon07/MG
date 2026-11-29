@@ -133,7 +133,7 @@ test('the report summarizes usage, searches, chatbot, faqs, announcements and fe
             ->where('report.chatbot.answered_from_faq', 1)
             ->where('report.chatbot.helpful_rate', 50)
             ->where('report.faqs.top_faqs.0', ['label' => 'When is enrollment?', 'count' => 1])
-            ->where('report.faqs.unmatched_questions.0', ['label' => 'where is the gym?', 'count' => 2])
+            ->where('report.faqs.unmatched_questions.0', ['label' => 'where is the GYM?', 'count' => 2])
             ->where('report.announcements.published', 1)
             ->where('report.announcements.archived', 1)
             ->where('report.announcements.archived_in_range', 1)

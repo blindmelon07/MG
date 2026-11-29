@@ -305,7 +305,7 @@ class KioskReport
 
         $common = fn (Builder $query, int $limit) => $query
             ->groupByRaw('lower(question)')
-            ->selectRaw('lower(question) as question, count(*) as total')
+            ->selectRaw('max(question) as question, count(*) as total')
             ->orderByDesc('total')
             ->limit($limit)
             ->toBase()
