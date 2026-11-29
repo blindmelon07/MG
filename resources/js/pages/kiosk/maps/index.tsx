@@ -491,7 +491,7 @@ export default function KioskMapsIndex({
                     <div
                         ref={mapRef}
                         // Phones: the map runs edge to edge.
-                        className="relative -mx-4 scroll-mt-16 md:mx-0 md:scroll-mt-2 lg:col-span-2"
+                        className="relative -mx-4 scroll-mt-16 md:mx-0 md:scroll-mt-(--kiosk-header-height) lg:col-span-2"
                     >
                         {/* Pins stay hidden until a location is chosen,
                             either from the list or by tapping the map. */}
