@@ -71,6 +71,106 @@ export type FirstPersonView = {
 const OVERVIEW_POSITION = new THREE.Vector3(0, 13, 13);
 const OVERVIEW_TARGET = new THREE.Vector3(0, 0.6, 0);
 const OVERVIEW_FOV = 45;
+// How much of the map box the whole campus fills in the overview, across
+// and up and down. Fitted to the box, so it looks the same on any screen.
+const OVERVIEW_FILL_X = 0.98;
+const OVERVIEW_FILL_Y = 0.9;
+// Sits the campus a little below the middle (screen units, -1 to 1): room
+// above for the "Use my location" button; only the road at the front is cut.
+const OVERVIEW_SHIFT_Y = -0.2;
+// Height of the tallest roofs and palm tops, for fitting the view.
+const SCENE_TOP = 1.8;
+
+/**
+ * The overview camera spot and aim point that make the whole campus fill
+ * the map box: same viewing angle as the printed map, moved closer or
+ * further and re-aimed so the campus sits in the middle.
+ */
+function fitOverview(aspect: number): {
+    position: THREE.Vector3;
+    target: THREE.Vector3;
+} {
+    const camera = new THREE.PerspectiveCamera(OVERVIEW_FOV, aspect, 0.05, 200);
+    const direction = OVERVIEW_POSITION.clone()
+        .sub(OVERVIEW_TARGET)
+        .normalize();
+    const corners: THREE.Vector3[] = [];
+
+    for (const x of [-SITE_WIDTH / 2, SITE_WIDTH / 2]) {
+        for (const y of [0, SCENE_TOP]) {
+            for (const z of [-SITE_DEPTH / 2, SITE_DEPTH / 2]) {
+                corners.push(new THREE.Vector3(x, y, z));
+            }
+        }
+    }
+
+    const target = OVERVIEW_TARGET.clone();
+    const place = (distance: number) => {
+        camera.position.copy(target).addScaledVector(direction, distance);
+        camera.lookAt(target);
+        camera.updateMatrixWorld();
+        camera.updateProjectionMatrix();
+
+        let minX = Infinity;
+        let maxX = -Infinity;
+        let minY = Infinity;
+        let maxY = -Infinity;
+
+        for (const corner of corners) {
+            const p = corner.clone().project(camera);
+            minX = Math.min(minX, p.x);
+            maxX = Math.max(maxX, p.x);
+            minY = Math.min(minY, p.y);
+            maxY = Math.max(maxY, p.y);
+        }
+
+        return { minX, maxX, minY, maxY };
+    };
+
+    let distance = OVERVIEW_POSITION.distanceTo(OVERVIEW_TARGET);
+
+    // A few rounds: fit the size, then slide the aim so the campus is
+    // centred (the near edge looks bigger than the far one).
+    for (let round = 0; round < 4; round++) {
+        let near = 2;
+        let far = 80;
+
+        for (let i = 0; i < 30; i++) {
+            const mid = (near + far) / 2;
+            const box = place(mid);
+            const fits =
+                box.maxX - box.minX <= 2 * OVERVIEW_FILL_X &&
+                box.maxY - box.minY <= 2 * OVERVIEW_FILL_Y;
+
+            if (fits) {
+                far = mid;
+            } else {
+                near = mid;
+            }
+        }
+
+        distance = far;
+
+        // How far off-centre the campus sits, and how that changes when the
+        // aim slides toward the viewer; one Newton step re-centres it. The
+        // view looks straight down the gate side, so only up/down matters.
+        const offset = (box: ReturnType<typeof place>) =>
+            (box.maxY + box.minY) / 2;
+        const before = offset(place(distance));
+        target.z += 0.1;
+        const slope = (offset(place(distance)) - before) / 0.1;
+        target.z -= 0.1;
+
+        if (Math.abs(slope) > 1e-6) {
+            target.z -= (before - OVERVIEW_SHIFT_Y) / slope;
+        }
+    }
+
+    return {
+        position: target.clone().addScaledVector(direction, distance),
+        target,
+    };
+}
 
 // A storey is 0.8 units (about 3 m), so eye level (~1.6 m) is about 0.42.
 const EYE_HEIGHT = 0.42;
@@ -1852,7 +1952,7 @@ export function CampusMap({
         controls.dampingFactor = 0.08;
         controls.enablePan = false;
         controls.minDistance = 6;
-        controls.maxDistance = 24;
+        controls.maxDistance = 40;
         controls.maxPolarAngle = Math.PI / 2 - 0.04;
         controls.autoRotate = autoRotateRef.current;
         controls.autoRotateSpeed = 0.6;
@@ -1863,6 +1963,14 @@ export function CampusMap({
         disposables.push(...walker.disposables);
         sceneRef.current = scene;
         const raycaster = new THREE.Raycaster();
+
+        // The overview fitted to the map box's current shape. A resize
+        // re-fits it unless the visitor has turned or zoomed the map.
+        let overview = fitOverview(1.6);
+        let overviewTouched = false;
+        controls.addEventListener('start', () => {
+            overviewTouched = true;
+        });
 
         const resize = () => {
             const w = container.clientWidth;
@@ -1875,6 +1983,15 @@ export function CampusMap({
             camera.aspect = w / h;
             camera.updateProjectionMatrix();
             renderer.setSize(w, h);
+
+            overview = fitOverview(w / h);
+
+            // Controls are only on while the overview is showing.
+            if (controls.enabled && !overviewTouched) {
+                camera.position.copy(overview.position);
+                controls.target.copy(overview.target);
+                controls.update();
+            }
         };
 
         const resizeObserver = new ResizeObserver(resize);
@@ -1993,10 +2110,11 @@ export function CampusMap({
             if (!view || next === 'overview') {
                 if (mode !== 'overview') {
                     mode = 'overview';
+                    overviewTouched = false;
                     camera.fov = OVERVIEW_FOV;
                     camera.updateProjectionMatrix();
-                    camera.position.copy(OVERVIEW_POSITION);
-                    controls.target.copy(OVERVIEW_TARGET);
+                    camera.position.copy(overview.position);
+                    controls.target.copy(overview.target);
                     controls.enabled = true;
                 }
 
