@@ -622,7 +622,7 @@ export default function KioskHome({
             <Head title="Welcome" />
 
             <div className="flex flex-col gap-3 bg-gradient-to-b from-brand-900 to-brand-950 p-3 text-white lg:h-full lg:min-h-0 xl:p-4">
-                <div className="flex flex-col gap-3 lg:grid lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1fr)_15rem_23rem] xl:grid-cols-[minmax(0,1fr)_17rem_26rem]">
+                <div className="flex flex-col gap-3 lg:grid lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1fr)_15rem_23rem] 2xl:grid-cols-[minmax(0,1fr)_17rem_26rem]">
                     {/* Interactive campus map */}
                     <section className={panel}>
                         <PanelTitle
@@ -1286,9 +1286,9 @@ export default function KioskHome({
                             </div>
 
                             {!destination ? (
-                                <div className="flex gap-3 p-4">
-                                    <div className="flex size-24 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-brand-800 to-brand-950 text-gold-300 shadow-inner">
-                                        <MapPin className="size-10 fill-gold-400 text-brand-950" />
+                                <div className="flex gap-3 p-4 short:p-3">
+                                    <div className="flex size-24 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-brand-800 to-brand-950 text-gold-300 shadow-inner short:size-16">
+                                        <MapPin className="size-10 fill-gold-400 text-brand-950 short:size-8" />
                                     </div>
                                     <div>
                                         <h3 className="text-xl font-extrabold text-brand-800">

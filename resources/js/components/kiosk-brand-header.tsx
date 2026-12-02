@@ -114,7 +114,7 @@ export function KioskBrandHeader({
             <header
                 ref={headerRef}
                 data-compact={compact}
-                className="sticky top-0 z-30 hidden overflow-hidden bg-gradient-to-br from-brand-950 via-brand-900 to-brand-800 text-white [overflow-anchor:none] md:block"
+                className="sticky top-0 z-30 hidden shrink-0 overflow-hidden bg-gradient-to-br from-brand-950 via-brand-900 to-brand-800 text-white [overflow-anchor:none] md:block"
             >
                 {/* Gold sweep behind the title, like the printed tarpaulins. */}
                 <svg
@@ -174,7 +174,9 @@ export function KioskBrandHeader({
                 <div
                     className={cn(
                         'relative flex flex-col px-6 xl:px-8',
-                        compact ? 'gap-1.5 py-2' : 'gap-2 pt-3 pb-3',
+                        compact
+                            ? 'gap-1.5 py-2'
+                            : 'gap-2 pt-3 pb-3 short:gap-1.5 short:py-2',
                     )}
                 >
                     {/* School */}
@@ -188,23 +190,25 @@ export function KioskBrandHeader({
                                 alt="Aemilianum College Inc. seal"
                                 className={cn(
                                     'shrink-0 rounded-full bg-white p-0.5 shadow-lg ring-2 ring-gold-400',
-                                    compact ? 'size-11' : 'size-16 xl:size-20',
+                                    compact
+                                        ? 'size-11'
+                                        : 'size-16 xl:size-20 short:size-12',
                                 )}
                             />
                             <div className="min-w-0">
                                 <div
                                     className={cn(
-                                        'font-brand leading-none font-bold tracking-wide drop-shadow',
+                                        'font-brand leading-none font-bold tracking-wide whitespace-nowrap drop-shadow',
                                         compact
                                             ? 'text-xl xl:text-2xl'
-                                            : 'text-2xl lg:text-3xl xl:text-4xl',
+                                            : 'text-2xl lg:text-3xl xl:text-4xl short:text-2xl',
                                     )}
                                 >
                                     AEMILIANUM COLLEGE INC.
                                 </div>
                                 <div
                                     className={cn(
-                                        'mt-1.5 items-center gap-3 text-xs tracking-[0.55em] text-white/80 xl:text-sm',
+                                        'mt-1.5 items-center gap-3 text-xs tracking-[0.55em] text-white/80 xl:text-sm short:mt-1 short:text-[0.65rem]',
                                         compact ? 'hidden' : 'flex',
                                     )}
                                 >
@@ -234,8 +238,8 @@ export function KioskBrandHeader({
                             )}
                             <p
                                 className={cn(
-                                    'hidden text-right font-script text-2xl leading-tight text-gold-200 drop-shadow xl:text-3xl',
-                                    !compact && 'lg:block',
+                                    'hidden text-right font-script text-2xl leading-tight text-gold-200 drop-shadow xl:text-3xl short:text-xl',
+                                    !compact && 'min-[1400px]:block',
                                 )}
                             >
                                 A Catholic Institution
@@ -256,24 +260,24 @@ export function KioskBrandHeader({
                         )}
                     >
                         <div className="flex min-w-0 items-center gap-3">
-                            <span className="relative flex size-12 shrink-0 items-center justify-center xl:size-14">
+                            <span className="relative flex size-12 shrink-0 items-center justify-center xl:size-14 short:size-10">
                                 <span className="absolute bottom-0 h-3 w-10 rounded-[50%] bg-sky-300/40 blur-[2px]" />
-                                <MapPin className="relative size-11 fill-gold-400 text-brand-950 drop-shadow-lg xl:size-12" />
+                                <MapPin className="relative size-11 fill-gold-400 text-brand-950 drop-shadow-lg xl:size-12 short:size-9" />
                             </span>
                             <div className="min-w-0">
-                                <h1 className="font-display text-2xl leading-none font-extrabold tracking-tight lg:text-3xl xl:text-[2.6rem]">
+                                <h1 className="font-display text-2xl leading-none font-extrabold tracking-tight whitespace-nowrap lg:text-3xl xl:text-4xl 2xl:text-[2.6rem] short:text-[1.75rem]">
                                     CAMPUS INFORMATION{' '}
                                     <span className="text-gold-400">KIOSK</span>
                                 </h1>
-                                <p className="mt-1 truncate text-sm text-white/85 xl:text-lg">
+                                <p className="mt-1 truncate text-sm text-white/85 xl:text-lg short:mt-0.5 short:text-sm">
                                     with 3D Wayfinding and Real-Time
                                     Announcement System
                                 </p>
                             </div>
                         </div>
 
-                        <div className="flex shrink-0 items-center gap-4 rounded-2xl border border-gold-400/50 bg-brand-950/60 px-4 py-2 shadow-lg backdrop-blur">
-                            <CalendarDays className="size-8 text-gold-300" />
+                        <div className="flex shrink-0 items-center gap-4 rounded-2xl border border-gold-400/50 bg-brand-950/60 px-4 py-2 shadow-lg backdrop-blur short:py-1">
+                            <CalendarDays className="size-8 text-gold-300 short:size-6" />
                             <div
                                 className="text-sm leading-tight"
                                 suppressHydrationWarning
@@ -288,9 +292,9 @@ export function KioskBrandHeader({
                                     year: 'numeric',
                                 })}
                             </div>
-                            <span className="h-10 w-px bg-white/25" />
+                            <span className="h-10 w-px bg-white/25 short:h-8" />
                             <div
-                                className="font-display text-3xl font-bold tabular-nums xl:text-4xl"
+                                className="font-display text-3xl font-bold tabular-nums xl:text-4xl short:text-2xl"
                                 suppressHydrationWarning
                             >
                                 {now.toLocaleTimeString(undefined, {
@@ -321,14 +325,16 @@ export function KioskBrandHeader({
                                             item.active ? 'page' : undefined
                                         }
                                         className={cn(
-                                            'flex shrink-0 items-center gap-2 rounded-full px-5 text-base font-semibold whitespace-nowrap transition-colors xl:text-lg',
-                                            compact ? 'py-1.5' : 'py-2',
+                                            'flex shrink-0 items-center gap-2 rounded-full px-4 text-base font-semibold whitespace-nowrap transition-colors 2xl:px-5 2xl:text-lg',
+                                            compact
+                                                ? 'py-1.5'
+                                                : 'py-2 short:py-1.5',
                                             item.active
                                                 ? 'bg-gradient-to-b from-gold-300 to-gold-500 text-brand-950 shadow-md'
                                                 : 'text-white hover:bg-white/10',
                                         )}
                                     >
-                                        <item.icon className="size-5 xl:size-6" />
+                                        <item.icon className="size-5 2xl:size-6" />
                                         {item.title}
                                     </Link>
                                 </div>

@@ -153,6 +153,8 @@ export default function KioskLayout({
     /**
      * Kiosk-screen pages (the 3D map home): on tablets and kiosks the page
      * fills the screen under a slim top bar, with no nav row or footer.
+     * On screens too short for that, the content keeps a usable height and
+     * the page scrolls instead of squashing it.
      */
     immersive?: boolean;
 }) {
@@ -166,7 +168,7 @@ export default function KioskLayout({
         <div
             className={cn(
                 'kiosk-root flex min-h-screen flex-col bg-background text-foreground',
-                immersive && 'lg:h-dvh lg:min-h-0 lg:overflow-hidden',
+                immersive && 'lg:h-dvh lg:min-h-0 lg:overflow-y-auto',
             )}
         >
             <KioskThemeStyle />
@@ -236,7 +238,7 @@ export default function KioskLayout({
                 className={cn(
                     'mx-auto w-full flex-1',
                     immersive
-                        ? 'pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-0 lg:min-h-0'
+                        ? 'pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-0 lg:min-h-[26rem]'
                         : 'max-w-6xl px-4 pt-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:px-6 md:py-8',
                 )}
             >
