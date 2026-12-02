@@ -75,7 +75,7 @@ test('loosely related Filipino questions still do not match an FAQ', function ()
     ]);
 
     expect(chatbotAnswer('Saan po ang college library?'))->not->toBe('Tuition answer')
-        ->and(chatbotAnswer('ano ang panahon sa Mars?'))->toBe(ChatbotFaq::DEFAULT_FALLBACK);
+        ->and(chatbotAnswer('ano ang panahon sa Mars?'))->toBe(ChatbotFaq::DEFAULT_FALLBACK_FILIPINO);
 });
 
 test('offline search finds manuals and events from Filipino and misspelled questions', function () {

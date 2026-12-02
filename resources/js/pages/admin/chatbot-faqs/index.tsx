@@ -25,6 +25,7 @@ type Faq = {
     category: string | null;
     question: string;
     answer: string;
+    answer_filipino: string | null;
     keywords: string[] | null;
     is_active: boolean;
     logs_count: number;
@@ -43,11 +44,15 @@ export default function ChatbotFaqsIndex({
     faqs,
     fallbackMessage,
     defaultFallbackMessage,
+    fallbackMessageFilipino,
+    defaultFallbackMessageFilipino,
     unanswered,
 }: {
     faqs: Faq[];
     fallbackMessage: string;
     defaultFallbackMessage: string;
+    fallbackMessageFilipino: string;
+    defaultFallbackMessageFilipino: string;
     unanswered: UnansweredQuestion[];
 }) {
     const [draft, setDraft] = useState<Draft | null>(null);
@@ -64,7 +69,13 @@ export default function ChatbotFaqsIndex({
         }
 
         return faqs.filter((faq) =>
-            [faq.question, faq.answer, faq.category, ...(faq.keywords ?? [])]
+            [
+                faq.question,
+                faq.answer,
+                faq.answer_filipino,
+                faq.category,
+                ...(faq.keywords ?? []),
+            ]
                 .filter(Boolean)
                 .some((text) => text!.toLowerCase().includes(q)),
         );
@@ -100,18 +111,51 @@ export default function ChatbotFaqsIndex({
                     >
                         {({ processing, errors }) => (
                             <>
-                                <Textarea
-                                    name="fallback_message"
-                                    rows={3}
-                                    defaultValue={
-                                        fallbackMessage ===
-                                        defaultFallbackMessage
-                                            ? ''
-                                            : fallbackMessage
-                                    }
-                                    placeholder={defaultFallbackMessage}
-                                />
-                                <InputError message={errors.fallback_message} />
+                                <div className="grid gap-2">
+                                    <Label htmlFor="fallback_message">
+                                        English
+                                    </Label>
+                                    <Textarea
+                                        id="fallback_message"
+                                        name="fallback_message"
+                                        rows={3}
+                                        defaultValue={
+                                            fallbackMessage ===
+                                            defaultFallbackMessage
+                                                ? ''
+                                                : fallbackMessage
+                                        }
+                                        placeholder={defaultFallbackMessage}
+                                    />
+                                    <InputError
+                                        message={errors.fallback_message}
+                                    />
+                                </div>
+                                <div className="grid gap-2">
+                                    <Label htmlFor="fallback_message_filipino">
+                                        Filipino
+                                    </Label>
+                                    <Textarea
+                                        id="fallback_message_filipino"
+                                        name="fallback_message_filipino"
+                                        rows={3}
+                                        defaultValue={fallbackMessageFilipino}
+                                        placeholder={
+                                            defaultFallbackMessageFilipino
+                                        }
+                                    />
+                                    <p className="text-xs text-muted-foreground">
+                                        For questions asked in Filipino or
+                                        Taglish. If left empty, your English
+                                        message is used when you&apos;ve written
+                                        one; otherwise the default above.
+                                    </p>
+                                    <InputError
+                                        message={
+                                            errors.fallback_message_filipino
+                                        }
+                                    />
+                                </div>
                                 <Button
                                     type="submit"
                                     variant="secondary"
@@ -222,6 +266,11 @@ export default function ChatbotFaqsIndex({
                                             {!faq.is_active && (
                                                 <Badge variant="outline">
                                                     Hidden
+                                                </Badge>
+                                            )}
+                                            {faq.answer_filipino && (
+                                                <Badge variant="outline">
+                                                    Filipino
                                                 </Badge>
                                             )}
                                         </div>
@@ -339,6 +388,29 @@ export default function ChatbotFaqsIndex({
                                             defaultValue={editing?.answer ?? ''}
                                         />
                                         <InputError message={errors.answer} />
+                                    </div>
+
+                                    <div className="grid gap-2">
+                                        <Label htmlFor="faq_answer_filipino">
+                                            Answer in Filipino (optional)
+                                        </Label>
+                                        <Textarea
+                                            id="faq_answer_filipino"
+                                            name="answer_filipino"
+                                            rows={5}
+                                            defaultValue={
+                                                editing?.answer_filipino ?? ''
+                                            }
+                                        />
+                                        <p className="text-xs text-muted-foreground">
+                                            Given instead of the answer above
+                                            when the question is asked in
+                                            Filipino or Taglish. If left empty,
+                                            the answer above is used.
+                                        </p>
+                                        <InputError
+                                            message={errors.answer_filipino}
+                                        />
                                     </div>
 
                                     <div className="grid gap-2">

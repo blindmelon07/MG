@@ -18,8 +18,7 @@ use Illuminate\Support\Str;
 class ChatbotLanguage
 {
     /** @var list<string> */
-    private const STOPWORDS = [
-        // English
+    private const ENGLISH_STOPWORDS = [
         'a', 'an', 'the', 'is', 'are', 'was', 'were', 'be', 'been', 'being',
         'do', 'does', 'did', 'i', 'you', 'he', 'she', 'it', 'we', 'they',
         'my', 'your', 'his', 'her', 'its', 'our', 'their', 'what', 'when',
@@ -29,7 +28,10 @@ class ChatbotLanguage
         'those', 'me', 'us', 'them', 'please', 'tell', 'know', 'there',
         'hello', 'thanks', 'thank', 'any', 'some', 'have', 'has', 'get',
         'need', 'want', 'from', 'here', 'just', 'also', 'like',
-        // Filipino (Tagalog)
+    ];
+
+    /** @var list<string> */
+    private const FILIPINO_STOPWORDS = [
         'ang', 'ng', 'nang', 'sa', 'si', 'ni', 'kay', 'mga', 'ay', 'at',
         'na', 'pa', 'po', 'opo', 'ba', 'ko', 'ako', 'ka', 'mo', 'ikaw',
         'kayo', 'kami', 'tayo', 'sila', 'siya', 'niya', 'nila', 'namin',
@@ -184,7 +186,25 @@ class ChatbotLanguage
         'pagtatapos' => ['graduation'],
         'gradwasyon' => ['graduation'],
         'nawala' => ['lost', 'found'],
+        // Asking to see, find or read something
+        'tingnan' => ['check', 'see', 'view'],
+        'makita' => ['check', 'see', 'view'],
+        'makikita' => ['check', 'see', 'view'],
+        'silipin' => ['check', 'see', 'view'],
+        'hanapin' => ['find', 'search', 'locate'],
+        'mahanap' => ['find', 'search', 'locate'],
+        'makahanap' => ['find', 'search', 'locate'],
+        'basahin' => ['read'],
+        'mabasa' => ['read'],
     ];
+
+    /**
+     * Words that are Filipino and never English, for telling which language
+     * a question is in ("at", "may" and "a" are both).
+     *
+     * @var list<string>
+     */
+    private const NOT_FILIPINO_MARKERS = ['at', 'may', 'a', 'i', 'na', 'pa', 'ka', 'ay', 'enroll', 'enrollment', 'cr', 'librari'];
 
     /**
      * Tagalog verb prefixes, longest first, as in "makapag-enroll",
@@ -226,6 +246,45 @@ class ChatbotLanguage
         }
 
         return $concepts;
+    }
+
+    /**
+     * Whether the question is in Filipino or Taglish rather than English:
+     * it has more Filipino words than English filler words.
+     * "Magkano ang tuition fee?" is; "How much is the tuition po?" isn't.
+     */
+    public static function isFilipino(string $text): bool
+    {
+        $filipino = 0;
+        $english = 0;
+
+        foreach (self::tokens($text) as $token) {
+            $token = self::ALIASES[$token] ?? $token;
+
+            if (in_array($token, self::ENGLISH_STOPWORDS, true)) {
+                $english++;
+            } elseif (self::isFilipinoWord($token)) {
+                $filipino++;
+            }
+        }
+
+        return $filipino > 0 && $filipino >= $english;
+    }
+
+    private static function isFilipinoWord(string $token): bool
+    {
+        if (in_array($token, self::NOT_FILIPINO_MARKERS, true)) {
+            return false;
+        }
+
+        if (in_array($token, self::FILIPINO_STOPWORDS, true) || isset(self::SYNONYMS[$token])) {
+            return true;
+        }
+
+        // "magbayad", "nagbabayad": a Tagalog verb form of a known word.
+        $root = self::root($token, []);
+
+        return $root !== null && $root !== $token && isset(self::SYNONYMS[$root]) && ! in_array($root, self::NOT_FILIPINO_MARKERS, true);
     }
 
     /**
@@ -297,7 +356,7 @@ class ChatbotLanguage
     {
         $token = self::ALIASES[$token] ?? $token;
 
-        if (in_array($token, self::STOPWORDS, true)) {
+        if (in_array($token, self::ENGLISH_STOPWORDS, true) || in_array($token, self::FILIPINO_STOPWORDS, true)) {
             return null;
         }
 

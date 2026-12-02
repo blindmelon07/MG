@@ -1320,7 +1320,7 @@
     "src": "node_modules/@fontsource/montserrat/files/montserrat-vietnamese-800-normal.woff2"
   },
   "resources/css/app.css": {
-    "file": "assets/app-Ey-bH1MZ.css",
+    "file": "assets/app-CpjeeQZN.css",
     "name": "app",
     "names": [
       "app.css"
@@ -1391,7 +1391,7 @@
     ]
   },
   "resources/js/app.tsx": {
-    "file": "assets/app-DP3noVBx.js",
+    "file": "assets/app-MGD8hA5L.js",
     "name": "app",
     "src": "resources/js/app.tsx",
     "isEntry": true,
@@ -1674,7 +1674,7 @@
     ]
   },
   "resources/js/pages/admin/chatbot-faqs/index.tsx": {
-    "file": "assets/chatbot-faqs-CqctIcSi.js",
+    "file": "assets/chatbot-faqs-wz1E3GPp.js",
     "name": "chatbot-faqs",
     "src": "resources/js/pages/admin/chatbot-faqs/index.tsx",
     "isDynamicEntry": true,

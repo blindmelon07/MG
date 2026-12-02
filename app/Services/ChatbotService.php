@@ -32,9 +32,10 @@ class ChatbotService
     public function ask(string $question, array $history = []): ChatbotReply
     {
         $faq = $this->matchFaq($question);
+        $filipino = ChatbotLanguage::isFilipino($question);
 
         if ($faq !== null) {
-            return new ChatbotReply($faq->answer, $faq->id);
+            return new ChatbotReply($faq->answerFor($filipino), $faq->id);
         }
 
         if ($this->client !== null) {
@@ -45,7 +46,7 @@ class ChatbotService
             }
         }
 
-        return new ChatbotReply($this->answerLocally($question));
+        return new ChatbotReply($this->answerLocally($question, $filipino));
     }
 
     /**
@@ -143,7 +144,7 @@ class ChatbotService
      * Free, offline fallback: keyword-matches the question against published
      * manuals and announcements instead of calling an external API.
      */
-    private function answerLocally(string $question): string
+    private function answerLocally(string $question, bool $filipino): string
     {
         $manuals = Manual::published()->get();
         $announcements = Announcement::published()->get();
@@ -154,7 +155,7 @@ class ChatbotService
         $keywords = ChatbotLanguage::concepts($question, $vocabulary);
 
         if ($keywords === []) {
-            return ChatbotFaq::fallbackMessage();
+            return ChatbotFaq::fallbackMessage($filipino);
         }
 
         $best = null;
@@ -178,7 +179,7 @@ class ChatbotService
             }
         }
 
-        return $best === null ? ChatbotFaq::fallbackMessage() : $this->formatLocalAnswer($best);
+        return $best === null ? ChatbotFaq::fallbackMessage($filipino) : $this->formatLocalAnswer($best, $filipino);
     }
 
     /**
@@ -241,13 +242,17 @@ class ChatbotService
         return $matched >= (int) ceil(count($keywords) / 2) ? $score : 0;
     }
 
-    private function formatLocalAnswer(Manual|Announcement $model): string
+    private function formatLocalAnswer(Manual|Announcement $model, bool $filipino): string
     {
         $normalized = preg_replace('/\s+/', ' ', trim($model->content));
         $excerpt = Str::limit($normalized ?: $model->content, 500);
 
         if ($model instanceof Manual) {
-            return "**{$model->title}**\n\n{$excerpt}\n\nSee the School Manual section for the full entry.";
+            $more = $filipino
+                ? 'Tingnan ang School Manual para sa buong detalye.'
+                : 'See the School Manual section for the full entry.';
+
+            return "**{$model->title}**\n\n{$excerpt}\n\n{$more}";
         }
 
         $meta = '';
@@ -260,7 +265,11 @@ class ChatbotService
             }
         }
 
-        return "**{$model->title}**{$meta}\n\n{$excerpt}\n\nSee the Announcements & Events section for more.";
+        $more = $filipino
+            ? 'Tingnan ang Announcements & Events para sa iba pang detalye.'
+            : 'See the Announcements & Events section for more.';
+
+        return "**{$model->title}**{$meta}\n\n{$excerpt}\n\n{$more}";
     }
 
     private function buildGroundingContext(): string
@@ -306,7 +315,8 @@ class ChatbotService
 
         $faqSection = $faqs->isEmpty()
             ? 'No FAQs are set up yet.'
-            : $faqs->map(fn (ChatbotFaq $faq): string => "Q: {$faq->question}\nA: {$faq->answer}")
+            : $faqs->map(fn (ChatbotFaq $faq): string => "Q: {$faq->question}\nA: {$faq->answer}"
+                .(filled($faq->answer_filipino) ? "\nA (Filipino): {$faq->answer_filipino}" : ''))
                 ->implode("\n\n");
 
         $offices = DirectoryEntry::orderBy('category')->orderBy('name')->limit(80)->get();
@@ -327,6 +337,7 @@ class ChatbotService
             })->implode("\n");
 
         $fallback = ChatbotFaq::fallbackMessage();
+        $fallbackFilipino = ChatbotFaq::fallbackMessage(filipino: true);
 
         return <<<PROMPT
         You are the AI assistant for the AI-Powered Smart Information Kiosk at Aemilianum College Inc. You answer questions from students, faculty, and visitors about school policies, procedures, offices, and events on a public touchscreen kiosk.
@@ -335,6 +346,8 @@ class ChatbotService
 
         If the answer isn't in the reference material, never leave the person without a reply. Respond with this school-approved message:
         "{$fallback}"
+        For a question in Filipino or Taglish, use this version of it instead:
+        "{$fallbackFilipino}"
         When one of the offices in the School Directory below is clearly the right one for the question, name it and give its location or contact details after that message.
 
         Keep answers short, clear, and friendly — suited for a touchscreen kiosk, not a long essay.
@@ -342,7 +355,7 @@ class ChatbotService
         ## Language
         People write in English, Filipino (Tagalog), or a mix of both (Taglish), often quickly on a touchscreen. Questions may have typos, misspellings, missing words, text-speak ("pano", "san", "pls", "wer") or broken grammar. Work out what the person most likely means and answer that; never correct their spelling or grammar, and only ask them to rephrase if you truly cannot tell what they want.
 
-        Reply in the language the person used: English for English, Filipino for Filipino, and natural Taglish for Taglish. Keep names of offices, buildings, people, and school terms as they appear in the reference material. When you give the school-approved message for missing information, give it in the person's language, keeping its meaning.
+        Reply in the language the person used: English for English, Filipino for Filipino, and natural Taglish for Taglish. Keep names of offices, buildings, people, and school terms as they appear in the reference material. When an FAQ below has an "A (Filipino)" answer and the person wrote in Filipino or Taglish, give that answer.
 
         ## Frequently Asked Questions (school-approved answers — prefer these)
         {$faqSection}

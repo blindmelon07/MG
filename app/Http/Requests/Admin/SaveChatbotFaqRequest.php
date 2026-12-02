@@ -21,6 +21,7 @@ class SaveChatbotFaqRequest extends FormRequest
             'category' => ['nullable', 'string', 'max:100'],
             'question' => ['required', 'string', 'max:255'],
             'answer' => ['required', 'string', 'max:5000'],
+            'answer_filipino' => ['nullable', 'string', 'max:5000'],
             'keywords' => ['nullable', 'string', 'max:1000'],
             'is_active' => ['nullable', 'boolean'],
         ];
@@ -29,7 +30,7 @@ class SaveChatbotFaqRequest extends FormRequest
     /**
      * The validated FAQ with keywords split from the comma-separated field.
      *
-     * @return array{category: ?string, question: string, answer: string, keywords: list<string>, is_active: bool}
+     * @return array{category: ?string, question: string, answer: string, answer_filipino: ?string, keywords: list<string>, is_active: bool}
      */
     public function faq(): array
     {
@@ -44,6 +45,7 @@ class SaveChatbotFaqRequest extends FormRequest
             'category' => $this->validated('category') ?: null,
             'question' => trim($this->validated('question')),
             'answer' => trim($this->validated('answer')),
+            'answer_filipino' => trim((string) $this->validated('answer_filipino')) ?: null,
             'keywords' => $keywords,
             'is_active' => $this->boolean('is_active'),
         ];
