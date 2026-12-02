@@ -14,17 +14,6 @@ use Illuminate\Support\Str;
 
 class ChatbotService
 {
-    /** @var list<string> */
-    private const STOPWORDS = [
-        'a', 'an', 'the', 'is', 'are', 'was', 'were', 'be', 'been', 'being',
-        'do', 'does', 'did', 'i', 'you', 'he', 'she', 'it', 'we', 'they',
-        'my', 'your', 'his', 'her', 'its', 'our', 'their', 'what', 'when',
-        'where', 'who', 'why', 'how', 'which', 'can', 'could', 'would',
-        'should', 'will', 'shall', 'of', 'in', 'on', 'at', 'to', 'for',
-        'and', 'or', 'but', 'with', 'about', 'this', 'that', 'these',
-        'those', 'me', 'us', 'them', 'please', 'tell', 'know', 'there',
-    ];
-
     private ?Client $client;
 
     public function __construct()
@@ -62,12 +51,16 @@ class ChatbotService
     /**
      * Finds the active FAQ that best fits the question: any of its admin-set
      * keywords appearing in the question, or most of its own question's
-     * words being asked.
+     * words being asked. Questions may be in English, Filipino or a mix,
+     * and misspelled (see ChatbotLanguage).
      */
     public function matchFaq(string $question): ?ChatbotFaq
     {
-        $questionLower = ' '.preg_replace('/[^a-z0-9]+/', ' ', strtolower($question)).' ';
-        $asked = $this->extractKeywords($question);
+        $faqs = ChatbotFaq::active()->get();
+        $vocabulary = ChatbotLanguage::vocabulary(
+            ...$faqs->flatMap(fn (ChatbotFaq $faq): array => [$faq->question, ...($faq->keywords ?? [])]),
+        );
+        $asked = $this->wordsOf(ChatbotLanguage::concepts($question, $vocabulary));
 
         if ($asked === []) {
             return null;
@@ -76,21 +69,21 @@ class ChatbotService
         $best = null;
         $bestScore = 0.0;
 
-        foreach (ChatbotFaq::active()->get() as $faq) {
+        foreach ($faqs as $faq) {
             $score = 0.0;
 
             foreach ($faq->keywords ?? [] as $keyword) {
-                $phrase = trim(preg_replace('/[^a-z0-9]+/', ' ', strtolower((string) $keyword)));
+                $phrase = ChatbotLanguage::concepts((string) $keyword);
 
-                if ($phrase !== '' && str_contains($questionLower, " {$phrase} ")) {
-                    $score += 2 + substr_count($phrase, ' ');
+                if ($phrase !== [] && $this->countMatched($phrase, $asked) === count($phrase)) {
+                    $score += 1 + count($phrase);
                 }
             }
 
-            $faqWords = $this->extractKeywords($faq->question);
+            $faqWords = ChatbotLanguage::concepts($faq->question);
 
             if ($faqWords !== []) {
-                $overlap = count(array_intersect($faqWords, $asked));
+                $overlap = $this->countMatched($faqWords, $asked);
                 $coverage = $overlap / count($faqWords);
                 $needed = min(2, count($faqWords));
 
@@ -152,7 +145,13 @@ class ChatbotService
      */
     private function answerLocally(string $question): string
     {
-        $keywords = $this->extractKeywords($question);
+        $manuals = Manual::published()->get();
+        $announcements = Announcement::published()->get();
+        $vocabulary = ChatbotLanguage::vocabulary(
+            ...$manuals->flatMap(fn (Manual $m): array => [$m->title, $m->content]),
+            ...$announcements->flatMap(fn (Announcement $a): array => [$a->title, $a->content]),
+        );
+        $keywords = ChatbotLanguage::concepts($question, $vocabulary);
 
         if ($keywords === []) {
             return ChatbotFaq::fallbackMessage();
@@ -161,7 +160,7 @@ class ChatbotService
         $best = null;
         $bestScore = 0;
 
-        foreach (Manual::published()->get() as $manual) {
+        foreach ($manuals as $manual) {
             $score = $this->score($keywords, $manual->title, $manual->content);
 
             if ($score > $bestScore) {
@@ -170,7 +169,7 @@ class ChatbotService
             }
         }
 
-        foreach (Announcement::published()->get() as $announcement) {
+        foreach ($announcements as $announcement) {
             $score = $this->score($keywords, $announcement->title, $announcement->content);
 
             if ($score > $bestScore) {
@@ -183,32 +182,56 @@ class ChatbotService
     }
 
     /**
-     * @return list<string>
+     * @param  list<list<string>>  $concepts
+     * @return array<string, true>
      */
-    private function extractKeywords(string $question): array
+    private function wordsOf(array $concepts): array
     {
-        preg_match_all('/[a-z0-9]+/', strtolower($question), $matches);
+        $words = [];
 
-        $words = array_filter(
-            $matches[0],
-            fn (string $word): bool => strlen($word) >= 3 && ! in_array($word, self::STOPWORDS, true),
-        );
+        foreach ($concepts as $alternatives) {
+            foreach ($alternatives as $word) {
+                $words[$word] = true;
+            }
+        }
 
-        return array_values(array_unique($words));
+        return $words;
     }
 
     /**
-     * @param  list<string>  $keywords
+     * How many of the concepts were asked, in any of their words.
+     *
+     * @param  list<list<string>>  $concepts
+     * @param  array<string, true>  $asked
+     */
+    private function countMatched(array $concepts, array $asked): int
+    {
+        return count(array_filter(
+            $concepts,
+            fn (array $alternatives): bool => array_intersect_key(array_flip($alternatives), $asked) !== [],
+        ));
+    }
+
+    /**
+     * @param  list<list<string>>  $keywords  concepts, each matched by any of its words
      */
     private function score(array $keywords, string $title, string $content): int
     {
-        $titleLower = strtolower($title);
-        $contentLower = strtolower($content);
+        $titleText = strtolower(Str::ascii($title));
+        $contentText = strtolower(Str::ascii($content));
         $score = 0;
         $matched = 0;
 
-        foreach ($keywords as $keyword) {
-            $hits = substr_count($titleLower, $keyword) * 3 + substr_count($contentLower, $keyword);
+        foreach ($keywords as $alternatives) {
+            $hits = 0;
+
+            foreach ($alternatives as $word) {
+                // At the start of a word: "uniform" finds "uniforms", but
+                // "fee" doesn't find "coffee".
+                $pattern = '/\b'.preg_quote($word, '/').'/';
+                $hits += preg_match_all($pattern, $titleText) * 3 + preg_match_all($pattern, $contentText);
+            }
+
             $score += $hits;
             $matched += $hits > 0 ? 1 : 0;
         }
@@ -315,6 +338,11 @@ class ChatbotService
         When one of the offices in the School Directory below is clearly the right one for the question, name it and give its location or contact details after that message.
 
         Keep answers short, clear, and friendly — suited for a touchscreen kiosk, not a long essay.
+
+        ## Language
+        People write in English, Filipino (Tagalog), or a mix of both (Taglish), often quickly on a touchscreen. Questions may have typos, misspellings, missing words, text-speak ("pano", "san", "pls", "wer") or broken grammar. Work out what the person most likely means and answer that; never correct their spelling or grammar, and only ask them to rephrase if you truly cannot tell what they want.
+
+        Reply in the language the person used: English for English, Filipino for Filipino, and natural Taglish for Taglish. Keep names of offices, buildings, people, and school terms as they appear in the reference material. When you give the school-approved message for missing information, give it in the person's language, keeping its meaning.
 
         ## Frequently Asked Questions (school-approved answers — prefer these)
         {$faqSection}
