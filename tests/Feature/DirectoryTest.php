@@ -313,3 +313,20 @@ test('removing a person deletes their photo', function () {
 
     Storage::disk('public')->assertMissing('directory/x.jpg');
 });
+
+test('the kiosk home shows a staff member by their own photo', function () {
+    Storage::fake('public');
+    Storage::disk('public')->put('directory/maria.jpg', 'x');
+    $main = CampusLocation::factory()->create();
+    $person = DirectoryEntry::factory()->create([
+        'category' => 'personnel',
+        'position' => 'School Registrar',
+        'campus_location_id' => $main->id,
+    ]);
+    $person->forceFill(['photo_path' => 'directory/maria.jpg'])->save();
+
+    $this->get(route('home', ['office' => $person->id]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('offices.0.photo_url', $person->photo_url)
+            ->missing('offices.0.photo_path'));
+});

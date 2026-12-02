@@ -76,6 +76,8 @@ type Office = {
     category: 'office' | 'personnel';
     name: string;
     position: string | null;
+    /** A staff member's picture, from the School Directory. */
+    photo_url: string | null;
     description: string | null;
     phone: string | null;
     office_hours: string | null;
@@ -1306,7 +1308,27 @@ export default function KioskHome({
                             ) : (
                                 <div className="min-h-0 flex-1 overflow-y-auto p-4">
                                     <div className="flex gap-3">
-                                        {destination.location.photo_url ? (
+                                        {/* A staff member is shown by their own picture, not their building's. */}
+                                        {destination.kind === 'office' &&
+                                        destination.office.category ===
+                                            'personnel' ? (
+                                            destination.office.photo_url ? (
+                                                <img
+                                                    src={
+                                                        destination.office
+                                                            .photo_url
+                                                    }
+                                                    alt={
+                                                        destination.office.name
+                                                    }
+                                                    className="aspect-[4/5] w-28 shrink-0 rounded-xl object-cover object-top shadow-md xl:w-32"
+                                                />
+                                            ) : (
+                                                <div className="flex aspect-[4/5] w-28 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-brand-700 to-brand-950 text-gold-300 shadow-md xl:w-32">
+                                                    <UserRound className="size-10" />
+                                                </div>
+                                            )
+                                        ) : destination.location.photo_url ? (
                                             <img
                                                 src={
                                                     destination.location

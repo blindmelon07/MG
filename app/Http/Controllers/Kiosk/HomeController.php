@@ -34,7 +34,7 @@ class HomeController extends Controller
                 ->whereNotNull('campus_location_id')
                 ->orderBy('sort_order')
                 ->orderBy('name')
-                ->get(['id', 'category', 'name', 'position', 'description', 'phone', 'office_hours', 'room', 'floor_room', 'campus_location_id']),
+                ->get(['id', 'category', 'name', 'position', 'photo_path', 'description', 'phone', 'office_hours', 'room', 'floor_room', 'campus_location_id']),
             // Indoor plans: offices placed on one get walked to their door.
             'floorPlans' => FloorPlan::with('campusLocation:id,name')
                 ->get()

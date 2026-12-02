@@ -1320,7 +1320,7 @@
     "src": "node_modules/@fontsource/montserrat/files/montserrat-vietnamese-800-normal.woff2"
   },
   "resources/css/app.css": {
-    "file": "assets/app-CpjeeQZN.css",
+    "file": "assets/app-ClXZ0eTE.css",
     "name": "app",
     "names": [
       "app.css"
@@ -1391,7 +1391,7 @@
     ]
   },
   "resources/js/app.tsx": {
-    "file": "assets/app-MGD8hA5L.js",
+    "file": "assets/app-h--2A53a.js",
     "name": "app",
     "src": "resources/js/app.tsx",
     "isEntry": true,
@@ -2420,7 +2420,7 @@
     ]
   },
   "resources/js/pages/kiosk/home.tsx": {
-    "file": "assets/home-0pwGyJmG.js",
+    "file": "assets/home-TRuoJLTM.js",
     "name": "home",
     "src": "resources/js/pages/kiosk/home.tsx",
     "isDynamicEntry": true,
