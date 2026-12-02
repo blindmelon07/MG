@@ -230,3 +230,86 @@ test('only personnel keep a position', function () {
 
     expect(DirectoryEntry::sole()->position)->toBeNull();
 });
+
+test('personnel can have a photo and an org chart group', function () {
+    Storage::fake('public');
+    $admin = User::factory()->create(['role' => 'admin']);
+
+    $this->actingAs($admin)
+        ->post(route('admin.directory-entries.store'), [
+            'category' => 'personnel',
+            'name' => 'Maria Santos, LPT',
+            'position' => 'Part-Time Faculty',
+            'department' => 'Part-Time Faculty – College of Education and Business',
+            'photo' => UploadedFile::fake()->image('maria.jpg'),
+        ])
+        ->assertRedirect();
+
+    $person = DirectoryEntry::sole();
+    $path = $person->photo_path;
+    Storage::disk('public')->assertExists($path);
+    expect($person->department)->toBe('Part-Time Faculty – College of Education and Business');
+
+    $this->get(route('directory.index'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('entries.0.department', 'Part-Time Faculty – College of Education and Business')
+            ->where('entries.0.photo_url', $person->photo_url)
+            ->missing('entries.0.photo_path'));
+
+    // A new photo replaces the old file.
+    $this->actingAs($admin)
+        ->put(route('admin.directory-entries.update', $person), [
+            'category' => 'personnel',
+            'name' => 'Maria Santos, LPT',
+            'position' => 'Part-Time Faculty',
+            'photo' => UploadedFile::fake()->image('new.jpg'),
+        ])
+        ->assertRedirect();
+
+    $newPath = $person->fresh()->photo_path;
+    expect($newPath)->not->toBe($path);
+    Storage::disk('public')->assertMissing($path);
+
+    $this->actingAs($admin)
+        ->put(route('admin.directory-entries.update', $person), [
+            'category' => 'personnel',
+            'name' => 'Maria Santos, LPT',
+            'position' => 'Part-Time Faculty',
+            'remove_photo' => '1',
+        ])
+        ->assertRedirect();
+
+    expect($person->fresh()->photo_path)->toBeNull();
+    Storage::disk('public')->assertMissing($newPath);
+});
+
+test('only personnel keep a photo and a group', function () {
+    Storage::fake('public');
+    $admin = User::factory()->create(['role' => 'admin']);
+
+    $this->actingAs($admin)
+        ->post(route('admin.directory-entries.store'), [
+            'category' => 'office',
+            'name' => 'Clinic',
+            'department' => 'Ignored',
+            'photo' => UploadedFile::fake()->image('clinic.jpg'),
+        ])
+        ->assertRedirect();
+
+    expect(DirectoryEntry::sole())
+        ->department->toBeNull()
+        ->photo_path->toBeNull();
+    expect(Storage::disk('public')->allFiles())->toBeEmpty();
+});
+
+test('removing a person deletes their photo', function () {
+    Storage::fake('public');
+    $admin = User::factory()->create(['role' => 'admin']);
+    Storage::disk('public')->put('directory/x.jpg', 'x');
+    $person = DirectoryEntry::factory()->create(['category' => 'personnel', 'position' => 'Faculty']);
+    $person->forceFill(['photo_path' => 'directory/x.jpg'])->save();
+
+    $this->actingAs($admin)->delete(route('admin.directory-entries.destroy', $person))->assertRedirect();
+
+    Storage::disk('public')->assertMissing('directory/x.jpg');
+});

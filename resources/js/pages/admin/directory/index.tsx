@@ -36,6 +36,8 @@ type Entry = {
     category: Category;
     name: string;
     position: string | null;
+    department: string | null;
+    photo_url: string | null;
     description: string | null;
     phone: string | null;
     email: string | null;
@@ -81,12 +83,14 @@ function EntryFields({
     category,
     locations,
     floorPlans,
+    departments,
     errors,
 }: {
     entry?: Entry;
     category: Category;
     locations: Location[];
     floorPlans: PlanRooms[];
+    departments: string[];
     errors: Partial<Record<string, string>>;
 }) {
     const [kind, setKind] = useState<Category>(entry?.category ?? category);
@@ -177,6 +181,59 @@ function EntryFields({
                     />
                     <InputError message={errors.position} />
                 </div>
+            )}
+
+            {kind === 'personnel' && (
+                <>
+                    <div className="grid gap-2">
+                        <Label htmlFor="department">Group (optional)</Label>
+                        <Input
+                            id="department"
+                            name="department"
+                            list="directory-departments"
+                            defaultValue={entry?.department ?? ''}
+                            placeholder="Part-Time Faculty – College of Education and Business"
+                        />
+                        <datalist id="directory-departments">
+                            {departments.map((d) => (
+                                <option key={d} value={d} />
+                            ))}
+                        </datalist>
+                        <p className="text-xs text-muted-foreground">
+                            The kiosk lists people under their group. Groups
+                            appear in the order of their lowest-numbered person.
+                        </p>
+                        <InputError message={errors.department} />
+                    </div>
+
+                    <div className="grid gap-2">
+                        <Label htmlFor="photo">Photo (optional)</Label>
+                        {entry?.photo_url && (
+                            <div className="flex items-center gap-3">
+                                <img
+                                    src={entry.photo_url}
+                                    alt=""
+                                    className="h-20 w-16 rounded-md object-cover object-top"
+                                />
+                                <label className="flex items-center gap-2 text-sm">
+                                    <input
+                                        type="checkbox"
+                                        name="remove_photo"
+                                        value="1"
+                                    />
+                                    Remove photo
+                                </label>
+                            </div>
+                        )}
+                        <Input
+                            id="photo"
+                            name="photo"
+                            type="file"
+                            accept="image/*"
+                        />
+                        <InputError message={errors.photo} />
+                    </div>
+                </>
             )}
 
             <div className="grid grid-cols-2 gap-4">
@@ -339,6 +396,11 @@ export default function DirectoryIndex({
     const [creating, setCreating] = useState<Category | null>(null);
     const [editing, setEditing] = useState<Entry | null>(null);
     const [deleting, setDeleting] = useState<Entry | null>(null);
+    const departments = [
+        ...new Set(
+            entries.flatMap((e) => (e.department ? [e.department] : [])),
+        ),
+    ];
 
     return (
         <>
@@ -418,12 +480,33 @@ export default function DirectoryIndex({
                                                 className="border-b border-sidebar-border/70 last:border-0 dark:border-sidebar-border"
                                             >
                                                 <td className="px-4 py-2 font-medium">
-                                                    {entry.name}
-                                                    {entry.position && (
-                                                        <span className="block text-xs font-normal text-muted-foreground">
-                                                            {entry.position}
-                                                        </span>
-                                                    )}
+                                                    <div className="flex items-center gap-3">
+                                                        {section.value ===
+                                                            'personnel' &&
+                                                            (entry.photo_url ? (
+                                                                <img
+                                                                    src={
+                                                                        entry.photo_url
+                                                                    }
+                                                                    alt=""
+                                                                    className="size-10 shrink-0 rounded-full object-cover object-top"
+                                                                />
+                                                            ) : (
+                                                                <span className="size-10 shrink-0 rounded-full bg-muted" />
+                                                            ))}
+                                                        <div>
+                                                            {entry.name}
+                                                            {entry.position && (
+                                                                <span className="block text-xs font-normal text-muted-foreground">
+                                                                    {
+                                                                        entry.position
+                                                                    }
+                                                                    {entry.department &&
+                                                                        ` · ${entry.department}`}
+                                                                </span>
+                                                            )}
+                                                        </div>
+                                                    </div>
                                                 </td>
                                                 <td className="px-4 py-2 tabular-nums">
                                                     {entry.phone ?? (
@@ -509,6 +592,7 @@ export default function DirectoryIndex({
                                         category={creating}
                                         locations={locations}
                                         floorPlans={floorPlans}
+                                        departments={departments}
                                         errors={errors}
                                     />
                                     <DialogFooter>
@@ -554,6 +638,7 @@ export default function DirectoryIndex({
                                         category={editing.category}
                                         locations={locations}
                                         floorPlans={floorPlans}
+                                        departments={departments}
                                         errors={errors}
                                     />
                                     <DialogFooter>

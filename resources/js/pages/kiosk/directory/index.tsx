@@ -21,6 +21,8 @@ type Entry = {
     category: 'office' | 'personnel' | 'hotline';
     name: string;
     position: string | null;
+    department: string | null;
+    photo_url: string | null;
     description: string | null;
     phone: string | null;
     email: string | null;
@@ -49,6 +51,95 @@ function directionsHref(target: { office: number } | { location: number }) {
     return home({ query: target });
 }
 
+/** "Rev. Fr. Mandee N. Batac, CRS" → "MB": first and last name, no titles. */
+function initials(name: string) {
+    const words = name
+        .split(',')[0]
+        .split(/\s+/)
+        .filter((w) => w && !w.endsWith('.') && /^[A-Za-zÀ-ÿ]/.test(w));
+
+    return (
+        (words[0]?.[0] ?? '') + (words.length > 1 ? words.at(-1)![0] : '')
+    ).toUpperCase();
+}
+
+function PersonCard({ person }: { person: Entry }) {
+    return (
+        <div className="flex flex-col overflow-hidden rounded-2xl border border-sidebar-border/70 bg-card dark:border-sidebar-border">
+            <div className="relative aspect-[4/5] shrink-0 bg-muted">
+                {person.photo_url ? (
+                    <img
+                        src={person.photo_url}
+                        alt={person.name}
+                        loading="lazy"
+                        className="absolute inset-0 size-full object-cover object-top"
+                    />
+                ) : (
+                    <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-primary/15 to-primary/5 text-3xl font-bold text-primary/70">
+                        {initials(person.name) || (
+                            <UserRound className="size-12" />
+                        )}
+                    </div>
+                )}
+            </div>
+            <div className="flex flex-1 flex-col gap-1 p-3">
+                <h3 className="text-sm leading-tight font-bold md:text-base">
+                    {person.name}
+                </h3>
+                {person.position && (
+                    <p className="text-sm leading-snug text-muted-foreground">
+                        {person.position}
+                    </p>
+                )}
+                {person.campus_location && (
+                    <p className="flex items-center gap-1 text-sm font-medium text-primary">
+                        <MapPin className="size-3.5 shrink-0" />
+                        {person.campus_location.name}
+                        {person.room && ` · ${person.room}`}
+                    </p>
+                )}
+                {(person.office_hours || person.phone || person.email) && (
+                    <div className="mt-1 flex flex-col gap-1 text-sm">
+                        {person.office_hours && (
+                            <span className="flex items-center gap-1.5">
+                                <Clock className="size-4 shrink-0 text-muted-foreground" />
+                                {person.office_hours}
+                            </span>
+                        )}
+                        {person.phone && (
+                            <a
+                                href={`tel:${person.phone}`}
+                                className="flex items-center gap-1.5 tabular-nums"
+                            >
+                                <Phone className="size-4 shrink-0 text-muted-foreground" />
+                                {person.phone}
+                            </a>
+                        )}
+                        {person.email && (
+                            <a
+                                href={`mailto:${person.email}`}
+                                className="flex items-center gap-1.5 break-all"
+                            >
+                                <Mail className="size-4 shrink-0 text-muted-foreground" />
+                                {person.email}
+                            </a>
+                        )}
+                    </div>
+                )}
+                {person.campus_location_id && (
+                    <Link
+                        href={directionsHref({ office: person.id })}
+                        className="mt-auto flex items-center justify-center gap-2 rounded-xl bg-primary px-3 py-2.5 text-sm font-semibold text-primary-foreground transition-transform active:scale-[0.98]"
+                    >
+                        <Navigation className="size-4" />
+                        Show me the way
+                    </Link>
+                )}
+            </div>
+        </div>
+    );
+}
+
 export default function KioskDirectory({
     entries,
     buildings,
@@ -74,11 +165,26 @@ export default function KioskDirectory({
             matches(
                 e.name,
                 e.position,
+                e.department,
                 e.description,
                 e.room,
                 e.campus_location?.name,
             ),
     );
+    // Org chart groups, in the order their first person appears.
+    const personnelGroups: { name: string; people: Entry[] }[] = [];
+
+    for (const person of personnel) {
+        const name = person.department ?? 'Other Personnel';
+        const group = personnelGroups.find((g) => g.name === name);
+
+        if (group) {
+            group.people.push(person);
+        } else {
+            personnelGroups.push({ name, people: [person] });
+        }
+    }
+
     const hotlines = entries.filter(
         (e) =>
             e.category === 'hotline' && matches(e.name, e.description, e.phone),
@@ -217,82 +323,26 @@ export default function KioskDirectory({
                     </div>
                 )}
 
-                {tab === 'personnel' && (
-                    <div className="grid gap-3 md:grid-cols-2">
-                        {personnel.map((person) => (
-                            <div
-                                key={person.id}
-                                className="flex flex-col gap-2 rounded-2xl border border-sidebar-border/70 bg-card p-4 dark:border-sidebar-border"
-                            >
-                                <div className="flex items-start gap-3">
-                                    <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-                                        <UserRound className="size-5" />
-                                    </span>
-                                    <div className="min-w-0">
-                                        <h2 className="text-lg leading-tight font-bold">
-                                            {person.name}
-                                        </h2>
-                                        {person.position && (
-                                            <p className="text-sm font-medium">
-                                                {person.position}
-                                            </p>
-                                        )}
-                                        {person.campus_location && (
-                                            <p className="flex items-center gap-1 text-sm font-medium text-primary">
-                                                <MapPin className="size-3.5" />
-                                                {person.campus_location.name}
-                                                {person.room &&
-                                                    ` · ${person.room}`}
-                                            </p>
-                                        )}
-                                    </div>
-                                </div>
-                                {person.description && (
-                                    <p className="text-sm text-muted-foreground">
-                                        {person.description}
-                                    </p>
-                                )}
-                                <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
-                                    {person.office_hours && (
-                                        <span className="flex items-center gap-1.5">
-                                            <Clock className="size-4 text-muted-foreground" />
-                                            {person.office_hours}
-                                        </span>
-                                    )}
-                                    {person.phone && (
-                                        <a
-                                            href={`tel:${person.phone}`}
-                                            className="flex items-center gap-1.5 tabular-nums"
-                                        >
-                                            <Phone className="size-4 text-muted-foreground" />
-                                            {person.phone}
-                                        </a>
-                                    )}
-                                    {person.email && (
-                                        <a
-                                            href={`mailto:${person.email}`}
-                                            className="flex items-center gap-1.5"
-                                        >
-                                            <Mail className="size-4 text-muted-foreground" />
-                                            {person.email}
-                                        </a>
-                                    )}
-                                </div>
-                                {person.campus_location_id && (
-                                    <Link
-                                        href={directionsHref({
-                                            office: person.id,
-                                        })}
-                                        className="mt-1 flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 font-semibold text-primary-foreground transition-transform active:scale-[0.98]"
-                                    >
-                                        <Navigation className="size-5" />
-                                        Show me the way
-                                    </Link>
-                                )}
+                {tab === 'personnel' &&
+                    personnelGroups.map((group) => (
+                        <section key={group.name} className="space-y-3">
+                            <h2 className="flex items-center gap-3 text-lg font-bold tracking-tight md:text-xl">
+                                {group.name}
+                                <span className="h-px flex-1 bg-border" />
+                                <span className="text-sm font-medium text-muted-foreground">
+                                    {group.people.length}
+                                </span>
+                            </h2>
+                            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+                                {group.people.map((person) => (
+                                    <PersonCard
+                                        key={person.id}
+                                        person={person}
+                                    />
+                                ))}
                             </div>
-                        ))}
-                    </div>
-                )}
+                        </section>
+                    ))}
 
                 {tab === 'hotline' && (
                     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

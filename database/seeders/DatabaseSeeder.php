@@ -22,6 +22,7 @@ class DatabaseSeeder extends Seeder
             FloorPlanSeeder::class,
             DirectoryEntrySeeder::class,
             SchoolDirectorSeeder::class,
+            FacultyDirectorySeeder::class,
             ChatbotFaqSeeder::class,
             ScreenSaverSlideSeeder::class,
         ]);
