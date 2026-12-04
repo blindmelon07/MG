@@ -177,38 +177,24 @@ signed in as an administrator). This makes Edge:
 To check: open `edge://policy` in Edge. `URLBlocklist` and `URLAllowlist`
 should be listed with status OK.
 
-## 4. Turn on the kiosk account
+## 4. Turn on Windows kiosk mode
 
-This signs the PC straight into a locked `Kiosk` account that shows only
-Edge, full screen: no taskbar, Start menu or desktop, and no Task Manager.
+This signs the PC straight into a locked kiosk account that can only run
+Edge, full screen.
 
-> Don't use Windows' own **Settings → Accounts → Set up a kiosk** (Assigned
-> Access). In testing it froze Edge whenever the network was unplugged,
-> while Edge's own kiosk mode keeps working offline.
-
-1. Sign in as the administrator. Right-click **Windows PowerShell** and
-   choose **Run as administrator**, then run:
-
-   ```
-   powershell -ExecutionPolicy Bypass -File C:\xampp\htdocs\MG\docs\setup-kiosk-account.ps1
-   ```
-
-   It removes any Windows "Set up a kiosk" configuration, creates the
-   standard account `Kiosk` (no password) and makes the PC sign in to it
-   at startup.
-2. Restart. The PC signs in to `Kiosk` with a normal desktop, **just this
-   once**. Press **Ctrl + Alt + Del → Sign out** and sign in as the
-   administrator.
-3. Run the same command again. This time it locks the account down: its
-   "desktop" becomes `kiosk-shell.ps1`, which opens Edge full screen on
-   `http://localhost/` and reopens it within seconds if it's ever closed.
-4. Restart the PC. It should sign in to `Kiosk` and open the home map full
+1. Open **Settings → Accounts → Other users** (on Windows 10:
+   **Settings → Accounts → Family & other users**).
+2. Under **Set up a kiosk**, choose **Get started**.
+3. Name the account `Kiosk`.
+4. Choose **Microsoft Edge** as the app.
+5. Choose **As a digital sign or interactive display**. This is full screen
+   with no address bar or tabs.
+6. Enter the URL: `http://localhost/`
+7. For **Restart after idle time**, choose **5 minutes**. The kiosk already
+   returns to its home screen after 90 seconds and signs students out on its
+   own; this is a backstop.
+8. Restart the PC. It should sign in to `Kiosk` and open the home map full
    screen.
-
-The kiosk already returns to its home screen after 90 seconds idle and
-signs students out on its own.
-
-To undo: run `docs\remove-kiosk-account.ps1` the same way.
 
 ## 5. Keep it running
 
@@ -226,8 +212,8 @@ To leave kiosk mode, press **Ctrl + Alt + Del**, choose **Sign out**, then
 sign in with the administrator account. Restart the PC to go back to the
 kiosk.
 
-To remove kiosk mode for good, run `docs\remove-kiosk-account.ps1` as
-administrator.
+To remove kiosk mode for good: **Settings → Accounts → Other users → Set up
+a kiosk → Kiosk → Remove kiosk**.
 
 ## Checklist before handing over
 
