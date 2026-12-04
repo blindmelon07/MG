@@ -9,6 +9,12 @@ internet is down.
 (Windows Home has no kiosk feature), a touchscreen, and an administrator
 account on the PC.
 
+> **Quick setup:** after step 1 and the `.env` settings in step 2, right-click
+> `docs\setup-kiosk.bat` and choose **Run as administrator**. It makes Apache
+> and MySQL start with Windows, creates the scheduled task, applies the Edge
+> policies and runs the first sync. It's safe to run again. After that, do
+> only steps 4 and 5 by hand.
+
 ---
 
 ## 1. Install the system on the PC
