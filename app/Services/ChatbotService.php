@@ -14,6 +14,8 @@ use Illuminate\Support\Str;
 
 class ChatbotService
 {
+    private const HISTORY_TURNS = 6;
+
     private ?Client $client;
 
     public function __construct()
@@ -109,7 +111,8 @@ class ChatbotService
     {
         $messages = [];
 
-        foreach ($history as $turn) {
+        // Only the last few turns: each one is resent (and billed) on every question.
+        foreach (array_slice($history, -self::HISTORY_TURNS) as $turn) {
             $messages[] = [
                 'role' => $turn['role'] === 'assistant' ? 'assistant' : 'user',
                 'content' => $turn['content'],
@@ -123,10 +126,21 @@ class ChatbotService
                 maxTokens: 4096,
                 messages: $messages,
                 model: config('services.anthropic.model'),
-                system: $this->buildGroundingContext(),
+                // The school info is the same for every question, so it's cached:
+                // repeat reads within a few minutes cost about a tenth as much.
+                system: [
+                    ['type' => 'text', 'text' => $this->buildGroundingContext(), 'cacheControl' => ['type' => 'ephemeral']],
+                ],
+                outputConfig: ['effort' => config('services.anthropic.effort')],
             );
         } catch (APIException $e) {
             Log::error('Chatbot API error: '.$e->getMessage());
+
+            return null;
+        }
+
+        if ($response->stopReason === 'refusal') {
+            Log::warning('Chatbot: Claude declined a question', ['question' => $question]);
 
             return null;
         }

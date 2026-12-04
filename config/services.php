@@ -38,7 +38,10 @@ return [
     'anthropic' => [
         'enabled' => env('CHATBOT_USE_CLAUDE', false),
         'api_key' => env('ANTHROPIC_API_KEY'),
-        'model' => env('ANTHROPIC_MODEL', 'claude-opus-5-5'),
+        // Haiku: fast and the cheapest per question, enough for a school FAQ kiosk.
+        'model' => env('ANTHROPIC_MODEL', 'claude-haiku-5-5'),
+        // low | medium | high. Lower means less thinking, so fewer billed tokens.
+        'effort' => env('ANTHROPIC_EFFORT', 'low'),
     ],
 
     'unisms' => [
