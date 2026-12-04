@@ -42,6 +42,10 @@ return [
         'model' => env('ANTHROPIC_MODEL', 'claude-haiku-5-5'),
         // low | medium | high. Lower means less thinking, so fewer billed tokens.
         'effort' => env('ANTHROPIC_EFFORT', 'low'),
+        // Seconds. Past these the chatbot gives up on Claude and answers from
+        // the kiosk's own FAQs, manual and announcements instead.
+        'connect_timeout' => env('ANTHROPIC_CONNECT_TIMEOUT', 3),
+        'timeout' => env('ANTHROPIC_TIMEOUT', 15),
     ],
 
     'unisms' => [

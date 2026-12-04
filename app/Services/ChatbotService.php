@@ -5,10 +5,12 @@ namespace App\Services;
 use Anthropic\Client;
 use Anthropic\Core\Exceptions\APIException;
 use Anthropic\Messages\TextBlock;
+use Anthropic\RequestOptions;
 use App\Models\Announcement;
 use App\Models\ChatbotFaq;
 use App\Models\DirectoryEntry;
 use App\Models\Manual;
+use GuzzleHttp\Client as HttpClient;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
@@ -21,7 +23,22 @@ class ChatbotService
     public function __construct()
     {
         $this->client = config('services.anthropic.enabled')
-            ? new Client(apiKey: config('services.anthropic.api_key'))
+            ? new Client(
+                apiKey: config('services.anthropic.api_key'),
+                requestOptions: RequestOptions::with(
+                    // No retries: when the internet is down a retry only makes
+                    // the visitor wait longer for the offline answer.
+                    maxRetries: 0,
+                    // The SDK leaves timeouts to the HTTP client, and Guzzle's
+                    // default is to wait forever. A kiosk on a network with no
+                    // internet would otherwise hang ~20s on every question.
+                    transporter: new HttpClient([
+                        'connect_timeout' => (float) config('services.anthropic.connect_timeout'),
+                        'timeout' => (float) config('services.anthropic.timeout'),
+                        'http_errors' => false,
+                    ]),
+                ),
+            )
             : null;
     }
 
