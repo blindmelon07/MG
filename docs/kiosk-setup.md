@@ -131,6 +131,41 @@ and grades. Staff accounts on the kiosk have no passwords, so after
 restoring onto the main server, staff reset their passwords with
 "Forgot password".
 
+### The chatbot without internet
+
+The chatbot keeps answering when the internet is down. For each question
+it tries, in this order:
+
+1. **Saved FAQs** (set up by admins). Answered instantly from the kiosk's
+   own copy. No internet needed.
+2. **Claude AI**, only if `CHATBOT_USE_CLAUDE=true` and the question isn't
+   an FAQ. This is the only step that needs the internet.
+3. **The kiosk's own manual and announcements.** It shows the closest
+   match as a short excerpt. No internet needed.
+4. **The fallback message** set by admins, in English or Filipino, when
+   nothing matches.
+
+To use Claude on the kiosk, add to the kiosk's `.env`:
+
+```
+CHATBOT_USE_CLAUDE=true
+ANTHROPIC_API_KEY=paste-the-api-key-here
+```
+
+When Claude can't be reached, the kiosk gives up after about 3 seconds
+and moves on to step 3, so visitors aren't left waiting. You can change
+the limits (in seconds) in `.env` if the school's internet is slow:
+
+```
+ANTHROPIC_CONNECT_TIMEOUT=3
+ANTHROPIC_TIMEOUT=15
+```
+
+Questions asked and feedback given while offline are saved on the kiosk
+and sent to the main server at the next sync. Each failed attempt to
+reach Claude is written to `storage\logs\laravel.log` as
+"Chatbot API error"; that's expected while offline.
+
 ## 3. Lock Edge to the kiosk
 
 Double-click `docs\kiosk-edge-policies.reg` and choose **Yes** (you must be
@@ -193,6 +228,9 @@ a kiosk → Kiosk → Remove kiosk**.
       idle.
 - [ ] Unplug the network cable: the map, directory and My Acads still work
       (showing the data from the last sync with the main server).
+- [ ] With the cable still unplugged, ask the chatbot an FAQ question and a
+      question that isn't an FAQ: both get an answer, the second within a
+      few seconds.
 - [ ] `php artisan kiosk:sync` says **Sync complete**, and
       `php artisan kiosk:sync --status` shows a recent successful sync a few
       minutes later (the scheduled task is running).
