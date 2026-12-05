@@ -49,6 +49,16 @@ class KioskSyncCommand extends Command
             Log::warning("Kiosk sync failed: {$e->getMessage()}");
             $this->error($message);
 
+            if ($e instanceof ConnectionException) {
+                $this->line('Server: '.config('sync.cloud_url'));
+                $this->line('Details: '.$e->getMessage());
+
+                // XAMPP's PHP ships without the certificates needed for https.
+                if (Str::contains($e->getMessage(), ['cURL error 60', 'cURL error 77', 'SSL certificate'])) {
+                    $this->line("PHP can't check the server's https certificate. In php.ini set curl.cainfo and openssl.cafile to a cacert.pem file (see docs\\kiosk-setup.md), then restart Apache.");
+                }
+            }
+
             return self::FAILURE;
         }
 

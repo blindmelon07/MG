@@ -194,10 +194,20 @@ test('offline, the sync fails gracefully and the kiosk keeps its data', function
 
     $this->artisan('kiosk:sync')
         ->expectsOutputToContain("Couldn't reach the main server")
+        ->expectsOutputToContain('Details: Could not resolve host')
         ->assertFailed();
 
     expect(CampusLocation::sole()->name)->toBe('Main Gate')
         ->and(Cache::get(KioskSync::STATUS_KEY)['ok'])->toBeFalse();
+});
+
+test('a missing https certificate bundle is explained', function () {
+    configureSync();
+    Http::fake(fn () => throw new ConnectionException('cURL error 60: SSL certificate problem: unable to get local issuer certificate'));
+
+    $this->artisan('kiosk:sync')
+        ->expectsOutputToContain('In php.ini set curl.cainfo')
+        ->assertFailed();
 });
 
 test('a kiosk on a different version refuses to copy data', function () {

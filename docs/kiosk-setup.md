@@ -91,6 +91,28 @@ Keep the kiosk and the main server on the **same version** of the system
 (after updating one, update the other). If they differ, the sync stops
 and says so instead of copying data that doesn't fit.
 
+### If it says "Couldn't reach the main server"
+
+The lines under the message show the server address and the real error:
+
+- **`cURL error 60` or `SSL certificate problem`**: XAMPP's PHP can't
+  check the server's https certificate. Download
+  `https://curl.se/ca/cacert.pem` to `C:\xampp\php\extras\ssl\cacert.pem`,
+  then in `C:\xampp\php\php.ini` set (remove the `;` in front):
+
+  ```
+  curl.cainfo="C:\xampp\php\extras\ssl\cacert.pem"
+  openssl.cafile="C:\xampp\php\extras\ssl\cacert.pem"
+  ```
+
+  Restart Apache and run `php artisan kiosk:sync` again.
+- **`cURL error 6` (Could not resolve host)**: `SYNC_CLOUD_URL` is misspelled,
+  or the PC has no internet. Open the address in Edge to check.
+- **`cURL error 7` or `cURL error 28` (couldn't connect or timed out)**: the
+  main server is down, or a firewall is blocking it.
+
+After changing `.env`, run `php artisan optimize:clear` before syncing again.
+
 ### Run the sync and backups automatically
 
 Open **Task Scheduler** → **Create Task**:
