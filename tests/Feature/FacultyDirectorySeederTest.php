@@ -38,6 +38,17 @@ test('seeding again restores photo files that are missing, under the name the da
     Storage::disk('public')->assertExists($path);
 });
 
+test('seeding again replaces a photo file that is not a picture', function () {
+    (new FacultyDirectorySeeder)->run();
+
+    $path = seededDirector()->photo_path;
+    Storage::disk('public')->put($path, '<html>Checking your browser</html>');
+
+    (new FacultyDirectorySeeder)->run();
+
+    expect(Storage::disk('public')->mimeType($path))->toBe('image/jpeg');
+});
+
 test('seeding again leaves a photo an admin uploaded alone', function () {
     (new FacultyDirectorySeeder)->run();
 

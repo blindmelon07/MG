@@ -166,12 +166,18 @@ class FacultyDirectorySeeder extends Seeder
     }
 
     /**
-     * A photo this seeder made (not one an admin uploaded) whose file is gone.
+     * A photo this seeder made (not one an admin uploaded) whose file is gone
+     * or isn't a picture (e.g. an error page saved by an older sync).
      */
     private function isMissingSeededPhoto(string $path, string $photo): bool
     {
-        return preg_match('#^directory/'.preg_quote($photo, '#').'-[0-9a-f]{8}\.jpg$#', $path) === 1
-            && ! Storage::disk('public')->exists($path);
+        if (preg_match('#^directory/'.preg_quote($photo, '#').'-[0-9a-f]{8}\.jpg$#', $path) !== 1) {
+            return false;
+        }
+
+        $disk = Storage::disk('public');
+
+        return ! $disk->exists($path) || ! str_starts_with((string) $disk->mimeType($path), 'image/');
     }
 
     private function copyPhoto(string $photo, string $path): void

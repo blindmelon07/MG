@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\DirectoryEntry;
+use Database\Seeders\FacultyDirectorySeeder;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
@@ -14,7 +15,8 @@ use Illuminate\Support\Str;
  */
 class KioskPhotosCommand extends Command
 {
-    protected $signature = 'kiosk:check-photos';
+    protected $signature = 'kiosk:check-photos
+        {--fix : Delete damaged photo files and put the bundled staff photos back}';
 
     protected $description = "Find out why the directory's staff photos don't show on this PC";
 
@@ -60,9 +62,23 @@ class KioskPhotosCommand extends Command
 
         $this->newLine();
 
+        if (($missing !== [] || $notImages !== []) && $this->option('fix')) {
+            foreach ($notImages as $person) {
+                $disk->delete($person->photo_path);
+            }
+
+            $this->line('Deleted '.count($notImages).' damaged file(s). Putting the bundled staff photos back...');
+            $this->call('db:seed', ['--class' => FacultyDirectorySeeder::class, '--force' => true]);
+            $this->newLine();
+
+            // Check again, without fixing twice.
+            return $this->call('kiosk:check-photos');
+        }
+
         if ($missing !== [] || $notImages !== []) {
             $this->error('Some photo files are missing or damaged on this PC.');
-            $this->line('Delete the damaged files above, then run: php artisan kiosk:sync');
+            $this->line('To fix them, run: php artisan kiosk:check-photos --fix');
+            $this->line('Photos the seeder did not add come from the main server: run php artisan kiosk:sync');
             $this->line('If the sync says "Couldn\'t download", the main server is not sending the pictures:');
             $this->line('update the main server too (git pull there) and check the photos open on it.');
 

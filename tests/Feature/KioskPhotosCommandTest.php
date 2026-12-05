@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\DirectoryEntry;
+use Database\Seeders\FacultyDirectorySeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
@@ -34,6 +35,20 @@ test('it lists photo files that are missing or are not pictures', function () {
         ->expectsOutputToContain('not a picture: Ben')
         ->expectsOutputToContain('php artisan kiosk:sync')
         ->assertFailed();
+});
+
+test('with --fix it replaces damaged staff photos with the bundled ones', function () {
+    (new FacultyDirectorySeeder)->run();
+    $path = DirectoryEntry::whereNotNull('photo_path')->orderBy('id')->value('photo_path');
+    Storage::disk('public')->put($path, '<html>Checking your browser</html>');
+    Http::fake(['http://localhost/storage/*' => Http::response(tinyPng(), 200, ['Content-Type' => 'image/jpeg'])]);
+
+    $this->artisan('kiosk:check-photos --fix')
+        ->expectsOutputToContain('Deleted 1 damaged file(s)')
+        ->expectsOutputToContain('The photos work on this PC')
+        ->assertSuccessful();
+
+    expect(Storage::disk('public')->mimeType($path))->toBe('image/jpeg');
 });
 
 test('it confirms the photos work when the web server hands them out', function () {
