@@ -288,7 +288,20 @@ class KioskSyncRunner
 
             try {
                 $response = $this->client(300)->get('files', ['path' => $path])->throw();
-                $disk->put($path, $response->body());
+                $body = $response->body();
+
+                // Something other than the file (e.g. a hosting error page)
+                // would show as a broken picture, so don't keep it.
+                if (strlen($body) !== $file['size']) {
+                    throw new RuntimeException(sprintf(
+                        'got %d bytes (%s) instead of the %d-byte file',
+                        strlen($body),
+                        $response->header('Content-Type') ?: 'unknown type',
+                        $file['size'],
+                    ));
+                }
+
+                $disk->put($path, $body);
                 $downloaded++;
             } catch (\Throwable $e) {
                 // A missing picture isn't worth failing the sync over.

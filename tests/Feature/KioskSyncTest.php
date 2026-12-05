@@ -201,6 +201,22 @@ test('offline, the sync fails gracefully and the kiosk keeps its data', function
         ->and(Cache::get(KioskSync::STATUS_KEY)['ok'])->toBeFalse();
 });
 
+test('a download that is not the real picture is not kept', function () {
+    configureSync();
+    Storage::fake('public');
+    Http::fake([
+        '*/manifest' => Http::response(['schema' => SyncTables::schemaVersion(), 'tables' => [], 'files' => [['path' => 'directory/staff.jpg', 'size' => 2048]]]),
+        '*/files*' => Http::response('<html>Checking your browser...</html>', 200, ['Content-Type' => 'text/html']),
+        '*' => Http::response(['accepted' => []]),
+    ]);
+
+    $this->artisan('kiosk:sync')
+        ->expectsOutputToContain("Couldn't download directory/staff.jpg")
+        ->assertSuccessful();
+
+    Storage::disk('public')->assertMissing('directory/staff.jpg');
+});
+
 test('a missing https certificate bundle is explained', function () {
     configureSync();
     Http::fake(fn () => throw new ConnectionException('cURL error 60: SSL certificate problem: unable to get local issuer certificate'));

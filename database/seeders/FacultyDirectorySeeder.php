@@ -127,6 +127,10 @@ class FacultyDirectorySeeder extends Seeder
 
                 if ($photo !== null && $entry->photo_path === null) {
                     $entry->photo_path = $this->storePhoto($photo);
+                } elseif ($photo !== null && $this->isMissingSeededPhoto($entry->photo_path, $photo)) {
+                    // A kiosk gets these rows from the main server, which
+                    // named the photo: put the bundled one under that name.
+                    $this->copyPhoto($photo, $entry->photo_path);
                 }
 
                 $entry->save();
@@ -154,11 +158,24 @@ class FacultyDirectorySeeder extends Seeder
      */
     private function storePhoto(string $photo): string
     {
-        $source = database_path("seeders/photos/directory/{$photo}.jpg");
         $path = 'directory/'.$photo.'-'.bin2hex(random_bytes(4)).'.jpg';
 
-        Storage::disk('public')->put($path, file_get_contents($source));
+        $this->copyPhoto($photo, $path);
 
         return $path;
+    }
+
+    /**
+     * A photo this seeder made (not one an admin uploaded) whose file is gone.
+     */
+    private function isMissingSeededPhoto(string $path, string $photo): bool
+    {
+        return preg_match('#^directory/'.preg_quote($photo, '#').'-[0-9a-f]{8}\.jpg$#', $path) === 1
+            && ! Storage::disk('public')->exists($path);
+    }
+
+    private function copyPhoto(string $photo, string $path): void
+    {
+        Storage::disk('public')->put($path, file_get_contents(database_path("seeders/photos/directory/{$photo}.jpg")));
     }
 }
