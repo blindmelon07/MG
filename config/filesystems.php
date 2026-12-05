@@ -33,7 +33,8 @@ return [
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
-            'serve' => true,
+            // /storage belongs to the public disk below.
+            'serve' => false,
             'throw' => false,
             'report' => false,
         ],
@@ -41,7 +42,14 @@ return [
         'public' => [
             'driver' => 'local',
             'root' => storage_path('app/public'),
-            'url' => rtrim((string) env('APP_URL', 'http://localhost'), '/').'/storage',
+            // A kiosk PC shows its own copy of the pictures, so its links are
+            // relative and don't depend on APP_URL.
+            'url' => env('KIOSK_MODE', false)
+                ? '/storage'
+                : rtrim((string) env('APP_URL', 'http://localhost'), '/').'/storage',
+            // Laravel serves these files itself when the public\storage link
+            // (php artisan storage:link) is missing or broken.
+            'serve' => true,
             'visibility' => 'public',
             'throw' => false,
             'report' => false,

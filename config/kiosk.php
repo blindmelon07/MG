@@ -38,7 +38,7 @@ return [
         'analytics.*',
         'feedback.*',
         'student.*',
-        'storage.local',
+        'storage.public',
     ],
 
     /*

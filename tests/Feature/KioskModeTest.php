@@ -3,6 +3,7 @@
 use App\Models\Student;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 
 uses(RefreshDatabase::class);
@@ -12,6 +13,19 @@ beforeEach(fn () => config(['kiosk.mode' => true]));
 test('a kiosk PC opens the kiosk pages', function (string $route) {
     $this->get(route($route))->assertOk();
 })->with(['home', 'directory.index', 'manuals.index', 'announcements.index', 'maps.index', 'student.login']);
+
+test('a kiosk PC shows synced pictures even without the public storage link', function () {
+    Storage::fake('public');
+    Storage::disk('public')->put('directory/staff.jpg', 'jpeg-bytes');
+
+    $this->get('/storage/directory/staff.jpg')->assertOk();
+    $this->get('/storage/directory/missing.jpg')->assertNotFound();
+    $this->get('/storage/../.env')->assertNotFound();
+
+    // Unsigned uploads are refused (404 in production, 403 elsewhere).
+    expect($this->put('/storage/directory/staff.jpg?upload=1', ['x' => 'y'])->status())->toBeIn([403, 404]);
+    expect(Storage::disk('public')->get('directory/staff.jpg'))->toBe('jpeg-bytes');
+});
 
 test('a kiosk PC turns away staff and admin pages, even for a signed-in admin', function () {
     $this->get(route('login'))->assertNotFound();
