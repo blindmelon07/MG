@@ -10,6 +10,7 @@ use App\Models\Subject;
 use App\Models\SyncOutboxEvent;
 use App\Models\User;
 use App\Support\Sync\KioskSync;
+use App\Support\Sync\SyncTables;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Factory;
@@ -111,6 +112,16 @@ test('only files that synced rows point at can be downloaded', function () {
 
     $this->withToken(SYNC_TOKEN)->get(route('sync.file', ['path' => 'campus-locations/gate.jpg']))->assertOk();
     $this->withToken(SYNC_TOKEN)->get(route('sync.file', ['path' => 'private/secret.txt']))->assertNotFound();
+});
+
+test('staff photos in the directory are sent to kiosks', function () {
+    config(['sync.server_token' => SYNC_TOKEN]);
+    Storage::fake('public');
+    Storage::disk('public')->put('directory/staff.jpg', 'jpeg');
+    DirectoryEntry::factory()->create(['category' => 'personnel', 'photo_path' => 'directory/staff.jpg']);
+
+    expect(collect(SyncTables::files())->pluck('path'))->toContain('directory/staff.jpg');
+    $this->withToken(SYNC_TOKEN)->get(route('sync.file', ['path' => 'directory/staff.jpg']))->assertOk();
 });
 
 test('a kiosk copies the server data and files, replacing its own copy in one go', function () {

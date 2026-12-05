@@ -114,6 +114,8 @@ rem --- 5. First sync ----------------------------------------------------------
 echo  [5/5] First sync with the main server
 pushd "%PROJECT%"
 "%PHP%" artisan config:clear >nul
+rem Pictures synced from the main server are served from public\storage.
+if not exist "%PROJECT%\public\storage" "%PHP%" artisan storage:link >nul
 "%PHP%" artisan kiosk:sync
 "%PHP%" artisan kiosk:sync --status
 popd

@@ -44,7 +44,7 @@ class SyncTables
         'campus_panoramas' => ['files' => ['path']],
         'floor_plans' => ['files' => ['image_path']],
         'map_reference_points' => [],
-        'directory_entries' => [],
+        'directory_entries' => ['files' => ['photo_path']],
         'chatbot_faqs' => [],
         'screen_saver_slides' => ['files' => ['image_path']],
         'settings' => [],

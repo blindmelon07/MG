@@ -20,7 +20,9 @@ account on the PC.
 ## 1. Install the system on the PC
 
 1. Install XAMPP and copy the system into `C:\xampp\htdocs\MG` (same as on
-   the development PC), then run `composer install` and `php artisan migrate`.
+   the development PC), then run `composer install`, `php artisan migrate`
+   and `php artisan storage:link` (so the kiosk can show the pictures it
+   copies from the main server).
 2. In the project's `.env` file, set:
 
    ```
